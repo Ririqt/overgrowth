@@ -61,6 +61,17 @@ window.rules=()=>{
   p=fresh();f=foe('twin',300,0);f.hp=1;aim(300,0);I.fire=true;o.step(1/60);I.fire=false;run(.7);ok('twincap splits in two',G.foes.filter(q=>q.k==='mini').length===2);
   p=fresh();aim(150,0);o.plantTurret();G.turrets[0].k='melon';foe('crow',350,0);run(5);ok('crow attacks turrets',!G.turrets[0]||G.turrets[0].hp<G.turrets[0].max);
   p=fresh();const h=[0,1,2].map(t=>foe('boar',500,0,t));ok('higher tiers are tougher and bigger',h[0].max<h[1].max&&h[1].max<h[2].max&&h[0].r<h[2].r&&h[0].dmg<h[2].dmg,h.map(q=>Math.round(q.max)).join(', '));
+  // plants working together
+  const lob=(k,x,y)=>G.lobs.push({k,src:k==='chili'?'chili':undefined,x0:x,y0:y,x1:x,y1:y,t:.99,dur:.1,r:k==='chili'?142:150,d:98});
+  p=fresh('garlic');lob('garlic',p.x+400,p.y);run(.2);f=still('cap',560,0);const cloud=G.zones.length;lob('chili',p.x+400,p.y);run(.2);ok('fire sets a garlic cloud off',cloud===1&&!G.zones.some(z=>z.k==='garlic')&&f.max-f.hp>100&&G.texts.some(t=>t.s==='IGNITED!'),Math.round(f.max-f.hp)+' damage at 160');
+  const beam=wet=>{fresh('sun');f=still('cap',200,0);if(wet)G.wet.fill(9);aim(200,0);I.fire=true;o.step(1/60);I.fire=false;return f.max-f.hp};const dry=beam(false),damp=beam(true);ok('a sunbeam makes steam on wet ground',damp>dry*1.3,Math.round(dry)+' dry, '+Math.round(damp)+' wet');
+  p=fresh('vine');f=foe('cap',90,0);f.frozen=3;g=still('cap',210,0);const g2=still('cap',210,60);aim(90,0);I.fire=true;o.step(1/60);I.fire=false;ok('the Vine Whip shatters ice',f.frozen<=0&&f.max-f.hp>55&&G.shots.filter(q=>q.k==='shard').length===6);run(.4);
+  p=fresh();f=still('puff',200,0);f.hp=9;f.frozen=0;f.tell=.4;g=still('cap',270,0);aim(200,0);I.fire=true;o.step(1/60);I.fire=false;run(.3,()=>f.dead||(f.tell=.4));ok('a Puffball that is about to fire pops',f.dead&&g.hp<g.max&&G.molds===0);
+  p=fresh();f=foe('boar',400,0);g=foe('cap',250,0);f.st='run';f.a=Math.PI;f.tm=.8;let hitBoth=false;run(.5,()=>hitBoth=hitBoth||f.st==='dizzy'&&g.st==='dizzy');ok('a charging Boar crashes into a Toadstool',hitBoth&&g.hp<g.max&&f.hp<f.max);
+  p=fresh();f=foe('mole',200,0);f.under=false;f.st='up';f.tm=9;f.hp=f.max=1e4;f.helm=true;G.shots.push({x:f.x,y:f.y,vx:1,vy:0,d:40,r:5,life:1,k:'pea',p:0,hit:null});o.step(1/60);const d1=1e4-f.hp;G.shots.push({x:f.x,y:f.y,vx:1,vy:0,d:40,r:5,life:1,k:'pea',p:0,hit:null});o.step(1/60);ok('a heavy hit knocks the Mole’s helmet off',!f.helm&&G.debris.length===1&&1e4-f.hp-d1>d1*1.2);
+  // weather
+  ok('the light changes with the waves',[1,2,3,5,6,8,9,10,12,18].map(n=>{o.startWave(n);return G.mood}).join('')==='0011223013'&&(o.startWave(4),G.rain>0)&&(o.startWave(2),G.rain===0));
+  p=fresh();o.startWave(4);G.queue=['aphid'];run(4);ok('rain leaves puddles',G.wet.filter(v=>v>0).length>20);
   // choices, boss, endings
   let first=true;for(let i=0;i<60;i++){fresh();G.queue=[];G.foes=[];for(let k=0;k<120&&G.mode==='play';k++)o.step(1/60);if(G.mode!=='pick'||G.stage!=='grow'||G.offer.length!==3||!G.offer.some(u=>u.kind==='plant'))first=false}ok('first choice has three cards with a DPS plant',first);
   fresh('corn');G.mode='pick';G.stage='grow';G.offer=[{id:'coffee',name:'Coffee Bean',kind:'attach'}];o.choose(0,true);const s1=G.stage;o.choose(1,true);ok('attaching asks which plant, then offers a boost',s1==='attach'&&G.att.corn==='coffee'&&G.stage==='boost');o.choose(0,true);ok('then the next wave starts',G.mode==='play'&&G.wave===2);
