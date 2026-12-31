@@ -49,4 +49,4 @@ To check a change, run `node test/serve.js`, open http://localhost:4173, and loa
 - `await rules3d()` checks aiming, movement, models and menus in 3D.
 - `bots(0.5, 10)` plays 10 full runs with a bot and shows how far it got. The first number is its skill, from about -0.4 (a beginner) to 0.9.
 
-The 3D version picks its level of detail from how fast the computer can draw it. The levels are in `LEVELS` in `view3d.js`.
+The 3D version picks its level of detail from how fast the computer can draw it. The levels are in `LEVELS` in `view3d.js`. There are four: Ultra, High, Medium and Low. Low is the only one without real shadows. The Three.js version is set once, in the import map at the top of `index.html`.

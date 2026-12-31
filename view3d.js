@@ -3,7 +3,7 @@
 // 1 meter here is 40 units in the rules. Models face +X, and Y is up.
 window.overgrowth3D=async o=>{
 'use strict';
-const THREE=await import('https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.min.js');
+const THREE=await import('three'),{Sky}=await import('three/addons/objects/Sky.js'); // both addresses are in the import map in index.html
 const {G,input,W,H,CX,CY,FOES,FOE_COL,PLANTS,cv,mouse,calm}=o,S=1/40,TAU=Math.PI*2;
 const PX=x=>(x-W/2)*S,PZ=y=>(y-H/2)*S,FW=W*S,FH=H*S;
 const rnd=(a=1,b)=>b===undefined?Math.random()*a:a+Math.random()*(b-a),clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t;
@@ -14,17 +14,32 @@ let seed=7;const sr=(a=0,b=1)=>{seed=(seed*16807)%2147483647;return a+seed/21474
 /* ---------- renderer, sky and light ---------- */
 const canvas=document.createElement('canvas');canvas.id='gl';canvas.style.cssText='position:fixed;inset:0;width:100%;height:100%;display:none';cv.before(canvas);
 const gl=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
-gl.shadowMap.enabled=true;gl.shadowMap.type=THREE.PCFShadowMap;gl.toneMapping=THREE.NeutralToneMapping;gl.toneMappingExposure=1.08;
+gl.shadowMap.enabled=true;gl.shadowMap.type=THREE.PCFShadowMap;gl.toneMapping=THREE.NeutralToneMapping;gl.toneMappingExposure=1;
+// Soft shadows: twelve taps in a spiral (six when the radius is small, for Medium), turned differently at every pixel, that fade out at the edge of the shadowed area.
+// With PCFShadowMap the map is a sampler2DShadow, so each tap is a comparison the graphics chip already smooths.
+{const C=THREE.ShaderChunk,k='shadowmap_pars_fragment',a=C[k].indexOf('shadow = ('),end=') * 0.2;',b=C[k].indexOf(end,a);if(a<0||b<0)console.warn('Three.js changed its shadow code; using its own filter');
+  else C[k]=C[k].slice(0,a)+`shadow = 0.0;
+				int taps = shadowRadius > 3.0 ? 12 : 6;
+				for ( int i = 0; i < taps; i ++ ) shadow += texture( shadowMap, vec3( shadowCoord.xy + vogelDiskSample( i, taps, phi ) * radius, shadowCoord.z ) );
+				vec2 rim = abs( shadowCoord.xy * 2.0 - 1.0 );
+				shadow = mix( shadow / float( taps ), 1.0, smoothstep( 0.86, 0.99, max( rim.x, rim.y ) ) );`+C[k].slice(b+end.length)}
 const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(62,1,.12,260);scene.fog=new THREE.Fog('#c9ecf2',42,150);
-const sunDir=V(-.52,.74,.46).normalize();
-const skyMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:{s:{value:sunDir}},vertexShader:'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader:'uniform vec3 s;varying vec3 d;void main(){vec3 n=normalize(d);float h=max(n.y,0.);vec3 c=mix(vec3(.66,.88,.9),vec3(.13,.47,.86),pow(h,.55));float q=max(dot(n,s),0.);c+=vec3(1.,.85,.5)*(pow(q,18.)*.25+smoothstep(.9988,.9993,q)*1.6);gl_FragColor=vec4(c,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'});
-const sky=new THREE.Mesh(new THREE.SphereGeometry(200,24,16),skyMat);scene.add(sky);
-{const e=new THREE.Scene();e.add(new THREE.Mesh(sky.geometry,skyMat));const g=new THREE.Mesh(new THREE.CircleGeometry(190,24),new THREE.MeshBasicMaterial({color:'#5f9c48'}));g.rotation.x=-Math.PI/2;g.position.y=-3;e.add(g);
-  const pm=new THREE.PMREMGenerator(gl);scene.environment=pm.fromScene(e,.03,.1,300).texture;pm.dispose()}
-scene.environmentIntensity=.55;
-scene.add(new THREE.HemisphereLight('#dff3ff','#6d9a4a',.75));
-const sun=new THREE.DirectionalLight('#fff0cf',2.7);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-19,right:19,top:19,bottom:-19,near:1,far:90});sun.shadow.bias=-.0006;sun.shadow.normalBias=.03;scene.add(sun,sun.target);
+const sunDir=V(-.62,.6,.5).normalize(); // late afternoon, behind you when you start
+// the real sky and the one baked into the light need their own materials, because only one of them shows the sun disc
+function makeSky(size,disc){const k=new Sky(),u=k.material.uniforms;k.scale.setScalar(size);u.sunPosition.value.copy(sunDir);
+  for(const[n,v]of Object.entries({turbidity:3.2,rayleigh:.95,mieCoefficient:.004,mieDirectionalG:.8,cloudCoverage:.42,cloudDensity:.45,cloudElevation:.5,cloudScale:.00022,cloudSpeed:.00003,showSunDisc:disc,time:40}))u[n].value=v;
+  u.gain={value:SKY_GAIN};k.material.fragmentShader='uniform float gain;\n'+k.material.fragmentShader.replace('vec4( texColor, 1.0 )','vec4( texColor * gain, 1.0 )')
+    .replace('cloudColor *= max( dayFactor, 0.03 );','cloudColor = mix( vec3( dot( cloudColor, vec3( 0.333 ) ) ), cloudColor, 0.35 ) * vec3( 1.5, 1.38, 1.22 );');return k} // warm white clouds; blue light made them lavender, too close to the mold
+const SKY_GAIN=.3,sky=makeSky(100,1);sky.renderOrder=9;scene.add(sky); // drawn after the solid things, so hidden sky costs nothing
+const envMap=(()=>{const e=new THREE.Scene(),s=makeSky(100,0),g=new THREE.Mesh(new THREE.CircleGeometry(48,32).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#7fb04e'}));g.position.y=-2;e.add(s,g);
+  // the haze takes the color the sky has at the horizon, so far hills melt into it
+  const t=new THREE.WebGLRenderTarget(8,1,{type:THREE.HalfFloatType}),c=new THREE.PerspectiveCamera(4,8,.1,400),px=new Uint16Array(32),sum=[0,0,0];g.visible=false;
+  for(let i=0;i<8;i++){const a=i/8*TAU;c.lookAt(Math.cos(a),.05,Math.sin(a));gl.setRenderTarget(t);gl.render(e,c);gl.readRenderTargetPixels(t,0,0,8,1,px);for(let j=0;j<8;j++)for(const k of[0,1,2])sum[k]+=Math.log(Math.max(1e-3,THREE.DataUtils.fromHalfFloat(px[j*4+k])))/64}
+  gl.setRenderTarget(null);scene.fog.color.setRGB(...sum.map(Math.exp));{const f=scene.fog.color,l=f.r*.3+f.g*.5+f.b*.2;f.lerp(col('#fff').setRGB(l*1.02,l,l*.95),.5)}g.visible=true;
+  const pm=new THREE.PMREMGenerator(gl),m=pm.fromScene(e,.03,.1,400).texture;pm.dispose();t.dispose();s.geometry.dispose();s.material.dispose();g.geometry.dispose();g.material.dispose();return m})();
+scene.environment=envMap;scene.environmentIntensity=.36;
+const hemi=new THREE.HemisphereLight('#dfeeff','#6d8a4a',.1);scene.add(hemi);
+const sun=new THREE.DirectionalLight('#ffe0a8',4.6);sun.castShadow=true;Object.assign(sun.shadow.camera,{left:-24,right:24,top:24,bottom:-24,near:1,far:100});sun.shadow.bias=-.0005;sun.shadow.normalBias=.035;scene.add(sun,sun.target);
 
 /* ---------- building models out of simple shapes ---------- */
 const BALL=new THREE.SphereGeometry(1,15,10),LOW=new THREE.SphereGeometry(1,8,5),ROD=new THREE.CylinderGeometry(1,1,1,12),CONE=new THREE.ConeGeometry(1,1,7),BOX=new THREE.BoxGeometry(1,1,1),RING=new THREE.TorusGeometry(1,.22,6,16);
@@ -68,23 +83,38 @@ const wear=(m,mat)=>{if(m.mat===mat)return;m.mat=mat;m.root.traverse(q=>{if(q.is
 /* ---------- the farm ---------- */
 const state=new Float32Array(CX*CY*3),bytes=new Uint8Array(CX*CY*4),stateTex=new THREE.DataTexture(bytes,CX,CY);stateTex.magFilter=stateTex.minFilter=THREE.LinearFilter;stateTex.needsUpdate=true;
 const U={uState:{value:stateTex},uT:{value:0},uHero:{value:V()},uField:{value:new THREE.Vector2(FW,FH)}};
-const noiseTex=(()=>{const n=64,d=new Uint8Array(n*n*4).map(()=>Math.random()*256),t=new THREE.DataTexture(d,n,n);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true;return t})();U.uN={value:noiseTex};
-const NOISE='uniform sampler2D uN;float ns(vec2 p){return texture2D(uN,p/64.).r;}';
+// One 256x256 picture of noise that repeats without seams, shared by every shader:
+// R soft clouds (4 octaves), G distance to the nearest cell center, B fine grain, A ridges.
+const noiseTex=(()=>{const n=256,out=new Uint8Array(n*n*4),was=seed;seed=4711;
+  const perlin=per=>{const g=Array.from({length:per*per},()=>{const a=sr(0,TAU);return[Math.cos(a),Math.sin(a)]}),f=t=>t*t*t*(t*(t*6-15)+10);return(x,y)=>{x*=per;y*=per;const i=x|0,j=y|0,u=x-i,v=y-j,d=(a,b)=>{const q=g[(j+b)%per*per+(i+a)%per];return q[0]*(u-a)+q[1]*(v-b)};return lerp(lerp(d(0,0),d(1,0),f(u)),lerp(d(0,1),d(1,1),f(u)),f(v))}};
+  const soft=[4,8,16,32].map(perlin),sharp=[4,8,16,32].map(perlin),C=8,dots=Array.from({length:C*C},()=>[sr(),sr()]);
+  const cell=(x,y)=>{x*=C;y*=C;const i=x|0,j=y|0;let m=9;for(let b=-1;b<2;b++)for(let a=-1;a<2;a++){const q=dots[(j+b+C)%C*C+(i+a+C)%C];m=Math.min(m,Math.hypot(i+a+q[0]-x,j+b+q[1]-y))}return m};
+  [(x,y)=>soft.reduce((s,f,i)=>s+f(x,y)/2**i,0),cell,()=>sr(),(x,y)=>sharp.reduce((s,f,i)=>s+(1-Math.abs(f(x,y))*1.6)**2/2**i,0)].forEach((f,k)=>{const v=new Float32Array(n*n);for(let i=0;i<v.length;i++)v[i]=f(i%n/n,(i/n|0)/n);
+    const s=v.slice().sort(),lo=s[v.length*.01|0],hi=s[v.length*.99|0];for(let i=0;i<v.length;i++)out[i*4+k]=clamp((v[i]-lo)/(hi-lo),0,1)*255}); // stretch each one to use the full range
+  seed=was;const t=new THREE.DataTexture(out,n,n);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.anisotropy=4;t.generateMipmaps=true;t.needsUpdate=true;return t})();U.uNoise={value:noiseTex};
+// the same helpers for every shader; one unit of p is about one blob, one cell or one ridge, and all of them return 0 to 1
+const NOISE=`uniform sampler2D uNoise;
+float fbm(vec2 p){return texture2D(uNoise,p*.25).r;}
+float worley(vec2 p){return texture2D(uNoise,p*.125).g;}
+float grain(vec2 p){return texture2D(uNoise,p*.25).b;} // 64 specks per unit
+float ridged(vec2 p){return texture2D(uNoise,p*.25).a;}
+vec2 domainWarp(vec2 p,float k){return p+(vec2(fbm(p+vec2(1.7,3.2)),fbm(p.yx+vec2(2.3,.8)))-.5)*k;} // bends p, so patterns flow instead of looking like a grid
+`;
 const lin=c=>{const q=col(c);return`vec3(${q.r.toFixed(4)},${q.g.toFixed(4)},${q.b.toFixed(4)})`};
 {// the field: grass, mold and rotten ground blend into each other from the same tiles the rules use
   const m=new THREE.MeshLambertMaterial();m.onBeforeCompile=s=>{Object.assign(s.uniforms,U);s.vertexShader='varying vec3 vW;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvW=(modelMatrix*vec4(position,1.)).xyz;');
     s.fragmentShader='varying vec3 vW;uniform sampler2D uState;uniform vec2 uField;uniform float uT;'+NOISE+'\n'+s.fragmentShader.replace('#include <color_fragment>',`
-      vec2 p=vW.xz;float n=ns(p*1.7),k=ns(p*6.);vec4 q=texture2D(uState,(p+vec2(n-.5,k-.5)*.7)/uField+.5);
-      vec3 g=mix(${lin('#5fae38')},${lin('#86cf4c')},smoothstep(.25,.75,ns(p*.32)));g*=.86+.24*k;
+      vec2 p=vW.xz;float n=fbm(p*.8),k=fbm(p*2.6),dust=grain(p*.6);vec4 q=texture2D(uState,(p+vec2(n-.5,k-.5)*.7)/uField+.5);
+      vec3 g=mix(${lin('#3f8427')},${lin('#6aab3b')},smoothstep(.2,.8,fbm(p*.16)));g*=.78+.3*k+.14*dust;
       float rot=smoothstep(.3,.62,q.r+(k-.5)*.25),mo=smoothstep(.25,.6,q.g+(n-.5)*.3);
-      vec3 soil=mix(${lin('#4d3527')},${lin('#75543a')},ns(p*3.))*(.75+.4*ns(p*14.));g=mix(g,soil,rot);
-      g=mix(g,mix(${lin('#54307e')},${lin('#a06bc8')},ns(p*4.+uT*.25)),mo);g=mix(g,g*.72+${lin('#3f9fd0')}*.12,q.b*(1.-mo)*.8);diffuseColor.rgb=g;`)};
+      float clod=worley(domainWarp(p*1.5,.5));vec3 soil=mix(${lin('#402a1e')},${lin('#7a573a')},fbm(p*1.1))*(1.18-.6*clod)*(.8+.4*dust);g=mix(g,soil,rot);
+      g=mix(g,mix(${lin('#4b2872')},${lin('#a873d2')},ridged(domainWarp(p*.7+uT*.02,.9)))*(.85+.3*dust),mo);g=mix(g,g*.62+${lin('#3f9fd0')}*.1,q.b*(1.-mo)*.8);diffuseColor.rgb=g;`)};
   const f=new THREE.Mesh(new THREE.PlaneGeometry(FW+1.6,FH+1.6),m);f.rotation.x=-Math.PI/2;f.receiveShadow=true;scene.add(f)}
 const outside=(x,z)=>Math.hypot(Math.max(0,Math.abs(x)-FW/2),Math.max(0,Math.abs(z)-FH/2));
 const hill=(x,z)=>{const d=outside(x,z),k=clamp((d-9)/45,0,1);return k*k*(3-2*k)*(9+5*Math.sin(x*.045+1)+4*Math.cos(z*.06))};
-{const g=new THREE.PlaneGeometry(300,300,90,90);g.rotateX(-Math.PI/2);const P=g.attributes.position,c=[],a=col('#6dbb42'),b=col('#a4d765'),q=col('#fff');for(let i=0;i<P.count;i++){const x=P.getX(i),z=P.getZ(i),h=hill(x,z);P.setY(i,h-.04);q.copy(a).lerp(b,clamp(h/13+.25*Math.sin(x*.13)*Math.cos(z*.11)+.2,0,1));c.push(q.r,q.g,q.b)}
+{const g=new THREE.PlaneGeometry(300,300,90,90);g.rotateX(-Math.PI/2);const P=g.attributes.position,c=[],a=col('#5aa036'),b=col('#8fc255'),q=col('#fff');for(let i=0;i<P.count;i++){const x=P.getX(i),z=P.getZ(i),h=hill(x,z);P.setY(i,h-.04);q.copy(a).lerp(b,clamp(h/13+.25*Math.sin(x*.13)*Math.cos(z*.11)+.2,0,1));c.push(q.r,q.g,q.b)}
   g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));g.computeVertexNormals();const m=new THREE.Mesh(g,STATIC);m.receiveShadow=true;scene.add(m)}
-const still=(fn,shadow=false)=>{const b=new Build();fn(b);const m=new THREE.Mesh(b.done(),STATIC);m.castShadow=shadow;m.receiveShadow=true;scene.add(m);return m};
+const still=(fn,shadow=true)=>{const b=new Build();fn(b);const m=new THREE.Mesh(b.done(),STATIC);m.castShadow=shadow;m.receiveShadow=true;scene.add(m);return m};
 still(b=>{const w=FW/2+.75,h=FH/2+.75,C=['#fffaf0','#d9d2c2'];const post=(x,z)=>{b.add(BOX,C,[x,.5,z],[.15,1.05,.15]);b.add(CONE,'#fffaf0',[x,1.08,z],[.12,.14,.12])};
   const nx=Math.round(w*2/2.2),nz=Math.round(h*2/2.2);for(let i=0;i<=nx;i++)for(const z of[-h,h])post(-w+i/nx*w*2,z);for(let i=1;i<nz;i++)for(const x of[-w,w])post(x,-h+i/nz*h*2);
   for(const y of[.42,.8]){for(const z of[-h,h])b.add(BOX,C,[0,y,z],[w*2,.13,.06]);for(const x of[-w,w])b.add(BOX,C,[x,y,0],[.06,.13,h*2])}});
@@ -102,19 +132,20 @@ const mill=(()=>{const x=-19,z=-FH/2-10;still(b=>{b.add(new THREE.CylinderGeomet
   const s=new Build();for(const[x,y,z,r]of[[0,.35,0,.62],[.5,.25,.2,.45],[-.45,.25,-.1,.48]])s.low(['#5cb346','#2f7f3c'],[x,y,z],r);
   const place=(g,n,near,far,a,b)=>{const q=new THREE.Matrix4(),side=[0,1,2,3].map(()=>{const m=new THREE.InstancedMesh(g,STATIC,n);m.count=0;return m});for(let i=0;i<n;){const x=sr(-FW/2-far,FW/2+far),z=sr(-FH/2-far,FH/2+far),d=outside(x,z);if(d<near||d>far||z<-FH/2&&z>-FH/2-17&&(x>-13&&x<13||x<-15&&x>-23))continue;const k=sr(a,b);q.compose(V(x,hill(x,z)-.05,z),new THREE.Quaternion().setFromAxisAngle(UP,sr(0,TAU)),V(k,k*sr(.9,1.2),k));const m=side[(Math.atan2(z,x)/TAU*4+4.5|0)%4];m.setMatrixAt(m.count++,q);i++}for(const m of side){m.computeBoundingSphere();scene.add(m)}};
   place(t.done(),84,7,52,1,2.1);place(s.done(),110,2.2,30,.7,1.7)}
-const clouds=[];for(let i=0;i<13;i++){const b=new Build();for(let k=0;k<6;k++)b.low(['#ffffff','#dcebf3'],[sr(-6,6),sr(-.6,1),sr(-2,2)],[sr(2.4,4.2),sr(1.5,2.4),sr(2,3)]);const m=new THREE.Mesh(b.done(),new THREE.MeshBasicMaterial({vertexColors:true,fog:false}));const a=i/13*TAU;m.position.set(Math.cos(a)*sr(80,150),sr(17,44),Math.sin(a)*sr(80,150));m.lookAt(0,m.position.y,0);scene.add(m);clouds.push(m)}
 
 /* ---------- grass that sways, bends around you and dies under mold ---------- */
 let grassMat;const grassParts=[],PER=260;
 {const p=[],n=[];for(let i=0;i<7;i++){const a=i/7*TAU+.4,r=.05+.06*(i%3),x=Math.cos(a)*r,z=Math.sin(a)*r,h=.17+.09*(i*3%5)/4,w=.034,q=a+1.2,l=.09;p.push(x-Math.cos(q)*w,0,z-Math.sin(q)*w,x+Math.cos(q)*w,0,z+Math.sin(q)*w,x+Math.cos(a)*l,h,z+Math.sin(a)*l);for(let k=0;k<3;k++)n.push(0,1,0)}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(n,3));
-  const m=new THREE.MeshLambertMaterial({side:THREE.DoubleSide});grassMat=m;m.onBeforeCompile=s=>{Object.assign(s.uniforms,U);
+  const m=new THREE.MeshLambertMaterial({side:THREE.DoubleSide});grassMat=m; // both sides of a blade are lit like the ground under it, so shadows show clearly on the grass
+  m.onBeforeCompile=s=>{Object.assign(s.uniforms,U);
     s.vertexShader='uniform sampler2D uState;uniform vec2 uField;uniform float uT;uniform vec3 uHero;varying vec3 vTint;'+NOISE+'\n'+s.vertexShader.replace('#include <beginnormal_vertex>','vec3 objectNormal=vec3(0.,1.,0.);').replace('#include <project_vertex>',`
       vec4 wp=instanceMatrix*vec4(transformed,1.);vec2 o=(instanceMatrix*vec4(0.,0.,0.,1.)).xz;vec4 st=texture2D(uState,o/uField+.5);float dead=clamp(st.r+st.g,0.,1.),up=transformed.y*4.;
       wp.y*=mix(1.,.3,dead);vec2 w=vec2(sin(uT*1.7+o.x*.55+o.y*.3),cos(uT*1.3+o.y*.6))*.045+sin(uT*4.+o.x*3.)*.012;vec2 aw=o-uHero.xz;float d=length(aw);w+=aw/(d+.01)*smoothstep(.95,.2,d)*.2;wp.xz+=w*up*(1.-dead);
-      float t=ns(o*.32),r=fract(o.x*7.31+o.y*3.77);vec3 lo=mix(${lin('#5fa838')},${lin('#86c94c')},t),hi=mix(${lin('#9bd957')},${lin('#d4f08a')},r);vTint=mix(lo,hi,clamp(up*.9,0.,1.));vTint=mix(vTint,mix(${lin('#6a5238')},${lin('#8f7248')},r),st.r);vTint=mix(vTint,${lin('#7d4fa8')},st.g);
+      float t=smoothstep(.2,.8,fbm(o*.16)),r=fract(o.x*7.31+o.y*3.77);vec3 lo=mix(${lin('#478a2c')},${lin('#6aa83c')},t),hi=mix(${lin('#7cba45')},${lin('#a9cf63')},r);vTint=mix(lo,hi,clamp(up*.9,0.,1.));vTint=mix(vTint,mix(${lin('#6a5238')},${lin('#8f7248')},r),st.r);vTint=mix(vTint,${lin('#7d4fa8')},st.g);
       vec4 mvPosition=modelViewMatrix*wp;gl_Position=projectionMatrix*mvPosition;`);
-    s.fragmentShader='varying vec3 vTint;\n'+s.fragmentShader.replace('#include <color_fragment>','diffuseColor.rgb=vTint;')};
+    s.fragmentShader='varying vec3 vTint;\n'+s.fragmentShader.replace('#include <color_fragment>','diffuseColor.rgb=vTint;')
+      .replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal=normalize(vNormal);')};
   const q=new THREE.Matrix4(),nx=12,ny=9,per=PER;for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const k=new THREE.InstancedMesh(g,m,per);for(let a=0;a<per;a++){const s=rnd(.75,1.35);q.compose(V(-FW/2+(i+Math.random())*FW/nx,0,-FH/2+(j+Math.random())*FH/ny),new THREE.Quaternion().setFromAxisAngle(UP,rnd(TAU)),V(s,s*rnd(.8,1.2),s));k.setMatrixAt(a,q)}
     k.at=[-FW/2+(i+.5)*FW/nx,-FH/2+(j+.5)*FH/ny];k.receiveShadow=true;k.computeBoundingSphere();scene.add(k);grassParts.push(k)}}
 
@@ -261,7 +292,7 @@ function world(dt){
     if(T===1){const x=PX((i%CX+.5)*40),z=PZ(((i/CX|0)+.5)*40),g=Math.min(1,state[a+1]*1.2);for(let k=0;k<5;k++){const h=Math.sin(i*7.3+k*51.7)*.5,j=Math.cos(i*3.1+k*23.9)*.5,r=(.13+.09*((i+k*3)%4)/3)*(1+Math.sin(t*3+i+k*1.7)*.16)*g;sw.blob.put(x+h*.95,r*.45,z+j*.95,r,k%2?'#b98be0':'#8d5fba')}
       if(i%3===0){sw.blob.put(x,.16*g,z,.05*g,'#f3e2ff',ZERO,.18*g);sw.blob.put(x,.34*g,z,.16*g,'#d9a8ff',ZERO,.09*g)}}}
   stateTex.needsUpdate=true;U.uT.value=calm?0:t;U.uHero.value.set(PX(p.x),0,PZ(p.y));flowerT-=dt;if(flowerT<=0){flowerT=.3;flowers()}
-  mill.rotation.z=t*.5;for(const c of clouds)c.position.applyAxisAngle(UP,dt*.004);
+  mill.rotation.z=t*.5;if(!calm)sky.material.uniforms.time.value+=dt;
   // you
   const id=G.sel,h=heroes[id],hx=PX(p.x),hz=PZ(p.y),sp=Math.hypot(p.vx,p.vy)/218;heroes.forEach((m,i)=>m.root.visible=i===id&&G.mode!=='dead'&&!(p.inv>0&&p.roll<=0&&Math.sin(t*40)>.2));
   h.root.position.set(hx,0,hz);h.face=turn(h.face??p.face,p.face,1-Math.exp(-dt*24));h.root.rotation.y=-h.face;h.pinned(G.att[PLANTS[id].id]);h.tick(t,p.kick,clamp(Math.atan2(view.aimH-1.1,view.aimD),-.5,.5));
@@ -300,7 +331,7 @@ function world(dt){
   for(const k in sw)if(k!=='petal')sw[k].end();for(const q of[rings,marks,hoops,booms,beams,whips,seeds])q.end();
   shade.start();if(!sun.castShadow){const d=(x,y,r)=>shade.put(PX(x)+.06,.05,PZ(y)-.05,r,'#ffffff');if(G.mode!=='dead')d(p.x,p.y,.55);for(const f of G.foes)if(!f.under&&f.born<=0)d(f.x,f.y,f.r*S*1.5);for(const q of G.turrets)d(q.x,q.y,.6);for(const q of G.walls)d(q.x,q.y,.7);for(const q of G.lobs)d(lerp(q.x0,q.x1,q.t),lerp(q.y0,q.y1,q.t),.35)}shade.end();
   // thin out grass that is far away
-  for(const k of grassParts){const d=Math.hypot(k.at[0]-eye.x,k.at[1]-eye.z);k.count=PER*LEVELS[quality][1]*clamp(1.25-d/26,.3,1)|0}
+  for(const k of grassParts){const d=Math.hypot(k.at[0]-eye.x,k.at[1]-eye.z);k.count=PER*LEVELS[quality].grass*clamp(1.25-d/26,.3,1)|0}
   // viewpoint
   const f=1-Math.exp(-dt*18);view.x=lerp(view.x,hx,f);view.z=lerp(view.z,hz,f);
   if(play&&!view.locked){const q=mouse.x/innerWidth,m=.13;if(q<m)view.yaw-=(m-q)/m*2.6*dt;if(q>1-m)view.yaw+=(q-1+m)/m*2.6*dt} // if the browser refuses to capture the mouse, the screen edges turn you
@@ -326,25 +357,32 @@ function overlay(c,dt){
   if(!view.locked&&view.tried){c.font='900 15px Nunito,sans-serif';c.strokeStyle='#14351f';c.lineWidth=5;const m='Click to capture the mouse';c.strokeText(m,x,h*.62);c.fillStyle='#fff';c.fillText(m,x,h*.62)}}
 
 /* ---------- size and speed ---------- */
-const LEVELS=[[1.6,1,true],[1.25,.75,true],[1,.7,false],[1,.45,false],[.85,.3,false],[.7,.15,false]]; // sharpness, share of the grass, real shadows
+// what each level of detail turns on. shadow is the size of the shadow map, 0 for simple round shadows. Nothing reads post yet; it is for the screen effects that come next.
+const LEVELS=[
+  {name:'Ultra',pixelRatio:2,grass:1,shadow:2048,reflections:true,post:true},
+  {name:'High',pixelRatio:1.5,grass:.8,shadow:2048,reflections:true,post:true},
+  {name:'Medium',pixelRatio:1,grass:.6,shadow:1024,reflections:true,post:false},
+  {name:'Low',pixelRatio:.8,grass:.25,shadow:0,reflections:false,post:false}];
+const BOOT_MS=18,SLOW_MS=28; // step down if one picture takes longer than this at the start, or if frames stay slower than this while playing
 const chip=(()=>{const g=gl.getContext(),e=g.getExtension('WEBGL_debug_renderer_info');return e?String(g.getParameter(e.UNMASKED_RENDERER_WEBGL)):''})();
-if(/HD Graphics|SwiftShader|Basic Render|Mali|Adreno/i.test(chip))quality=1; // basic graphics chips start with less detail
-function resize(){gl.setPixelRatio(Math.min(devicePixelRatio||1,LEVELS[quality][0]));gl.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();sun.castShadow=LEVELS[quality][2]}
+if(/HD Graphics|SwiftShader|Basic Render|Mali|Adreno/i.test(chip))quality=2; // basic graphics chips start at Medium
+function resize(){const L=LEVELS[quality];gl.setPixelRatio(Math.min(devicePixelRatio||1,L.pixelRatio));gl.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();sun.castShadow=L.shadow>0;if(L.shadow){sun.shadow.mapSize.set(L.shadow,L.shadow);sun.shadow.radius=L.shadow>1024?3.5:2}scene.environment=L.reflections?envMap:null;hemi.intensity=L.reflections?.1:1.1}
 // on a slow computer, step the detail down until it runs smoothly
-const pixel=new Uint8Array(4);
+const pixel=new Uint8Array(4),boot=[];
 // milliseconds to draw one picture, minus what it takes to draw an empty one
 const empty=new THREE.Scene();
 function drawTime(n=3){return Math.max(0,timed(scene,n)-timed(empty,n))}
 function timed(sc,n){const g=gl.getContext(),go=()=>{gl.render(sc,camera);g.readPixels(0,0,1,1,g.RGBA,g.UNSIGNED_BYTE,pixel)};go();let best=1e9;for(let i=0;i<n;i++){const t=performance.now();go();best=Math.min(best,performance.now()-t)}return best}
-function watch(ms){if(ms>200||document.hidden||view.warm-->0)return;slow+=ms;if(++count<60)return;const a=slow/count;slow=count=0;if(a>24&&quality<LEVELS.length-1&&drawTime(3)>10){if(++view.late>1){view.late=0;quality++;resize()}}else view.late=0}
+function watch(ms){if(ms>200||document.hidden||view.warm-->0)return;slow+=ms;if(++count<60)return;const a=slow/count;slow=count=0;if(a>SLOW_MS&&quality<LEVELS.length-1&&drawTime(3)>12){if(++view.late>1){view.late=0;quality++;resize()}}else view.late=0}
 resize();
 // build every model and shader now, so nothing stutters the first time it appears
 {const keep=[];for(const k in FOE3)for(let t=0;t<(k==='king'?1:3);t++){const[m,d]=FOE_COL[k][t],q=FOE3[k](m,d,t);q.key=k+t;keep.push(q);scene.add(q.root)}for(const p of PLANTS){const q=plantModel(p.id,true);q.key='turret-'+p.id;keep.push(q);scene.add(q.root)}
   for(const k in LOBS)geo('lob-'+k,LOBS[k]);for(const k in PINS)geo('pin-'+k,PINS[k]);for(const q of[beams,whips,seeds,rings]){q.start();q.get()}await gl.compileAsync(scene,camera);for(const q of keep)free(q);for(const q of[beams,whips,seeds,rings]){q.start();q.end()}
   // then pick the most detail this computer can draw quickly
-  world(0);for(const t=performance.now();performance.now()-t<250;)drawTime(1);while(drawTime(5)>8&&quality<LEVELS.length-1){quality++;resize();world(0)}}
+  // The first pictures are slow because shaders and shadows are still being set up, so warm up first, and only believe a slow result that repeats.
+  const warm=()=>{world(0);const t=performance.now();for(let i=0;i<8||performance.now()-t<300&&i<60;i++)timed(scene,1)};warm();while(quality<LEVELS.length-1){boot.push(+drawTime(5).toFixed(1));if(boot.at(-1)<=BOOT_MS)break;boot.push(+drawTime(8).toFixed(1));if(boot.at(-1)<=BOOT_MS)break;quality++;resize();warm()}}
 return{
   on(v){view.on=v;canvas.style.display=v?'block':'none';if(v){resize();view.hero=null;view.warm=60;slow=count=0}else free2()},
   mode(m){if(m==='play'){lock();setTimeout(()=>view.tried=true,600)}else free2()},
   draw(c,dt){world(dt);overlay(c,dt)},aim,steer,look,lock,resize,watch,view,justLost:()=>performance.now()-view.lostAt<250,
-  eye:()=>eye,test:{drawTime,scene,camera,gl,foes,heroes,render:()=>gl.render(scene,camera),info:()=>({...gl.info.render,quality}),setQuality(q){quality=q;resize()}}}};
+  eye:()=>eye,test:{drawTime,scene,camera,gl,foes,heroes,render:()=>gl.render(scene,camera),info:()=>({...gl.info.render,quality,level:LEVELS[quality].name,boot}),setQuality(q){quality=q;resize()}}}};

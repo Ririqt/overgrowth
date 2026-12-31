@@ -9,3 +9,11 @@ window.fight3d=async(plant,secs,wave=7,setup)=>{const o=overgrowth,G=o.G,v=(awai
 // Test helper: milliseconds the graphics chip needs for one picture, and the script time for one step and one update.
 window.cost3d=(n=15)=>{const o=overgrowth,v=o.V3,t=v.test,g=t.gl.getContext(),px=new Uint8Array(4),wait=()=>g.readPixels(0,0,1,1,g.RGBA,g.UNSIGNED_BYTE,px);for(let i=0;i<8;i++)t.drawTime(1);const draw=t.drawTime(n);let s;t.render();const inf=t.info();
   const c=document.getElementById('game').getContext('2d');s=performance.now();for(let i=0;i<n;i++)v.draw(c,.016);wait();const all=(performance.now()-s)/n;return JSON.stringify({draw:+draw.toFixed(1),withScript:+all.toFixed(1),triangles:inf.triangles,calls:inf.calls,quality:inf.quality,foes:o.G.foes.length})};
+// Test helper: the same busy corner of the farm every time (barn, fence, mold, rot, turrets, pests), to compare how the picture looks.
+window.farm3d=async(level,{x=1060,y=330,yaw=-1.45,pitch=-.1}={})=>{const o=overgrowth,G=o.G;await pose3d([]);if(level!==undefined)o.V3.test.setQuality(level);const p=G.p;p.x=x;p.y=y;G.sel=0;G.own.fill(true);
+  for(const[k,X,Y,t]of[['cap',1010,130,0],['aphid',1090,190,1],['boar',1170,130,0],['twin',930,170,1],['puff',1240,190,0]]){const f=o.spawn(k,X,Y,t);Object.assign(f,{born:0,ph:.7})}
+  for(const[k,X,Y]of[['pea',1150,250],['sun',960,235]])G.turrets.push({k,x:X,y:Y,hp:50,max:50,cd:.4,a:-1.6,t:0,r:20,flash:0});G.walls.push({x:1075,y:235,hp:240,max:240,r:24,t:0,flash:0});
+  for(let j=0;j<3;j++)for(let i=0;i<5;i++){const q=o.at(1200+i*40,240+j*40);G.tile[q]=1;G.age[q]=3;const z=o.at(780+i*40,210+j*40);G.tile[z]=2}
+  G.balls.push({x:1130,y:160,vx:0,vy:0,r:10,life:2});G.shots.push({k:'pea',x:1050,y:260,vx:0,vy:-1,r:6,life:2,_h:1.1,_s:0,_x:1050,_y:260});const v=o.V3.view;await new Promise(r=>setTimeout(r,200));v.yaw=yaw;v.pitch=pitch;await new Promise(r=>setTimeout(r,1400));return JSON.stringify(o.V3.test.info())};
+// Test helper: drawing time at every level of detail.
+window.levels3d=(n=8)=>{const v=overgrowth.V3,t=v.test,was=t.info().quality,out=[];for(let q=0;q<9;q++){try{t.setQuality(q)}catch(e){break}t.render();for(let i=0;i<4;i++)t.drawTime(1);out.push(q+': '+t.drawTime(n).toFixed(1)+' ms')}t.setQuality(was);return out};
