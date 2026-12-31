@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Overgrowth</title>
-<meta name="claude:search" content="Overgrowth is a top-down arcade shooter played with keyboard and mouse. You are a leaf-hatted gardener defending a farm from pests and fungi with plants: pea shooter, corn gatling, sunflower beam, chili pepper and more, plus attachments, cherry bomb grenades and wall-nut barricades. Eight waves lead to a mushroom king, then endless waves. Bright cartoon look, wave survival, roguelite upgrades, garden defense style.">
+<meta name="claude:search" content="Overgrowth is an arcade shooter played with keyboard and mouse, in two versions: 2D seen from above, or 3D third-person from behind your plant. Defend a farm from pests and fungi with plants: pea shooter, corn gatling, sunflower beam, chili pepper and more, plus attachments, cherry bomb grenades and wall-nut barricades. Eight waves lead to a mushroom king, then endless waves. Bright cartoon look, wave survival, roguelite upgrades, garden defense style.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;900&display=swap">
 <style>
@@ -62,6 +62,7 @@ button.go:hover{background:#ffe27a}
 #menu>div{margin:0;width:100%;display:flex;flex-direction:column;justify-content:space-between;gap:20px;min-height:100%}
 #menu h1{font-size:clamp(50px,10.5vw,124px);line-height:.95;color:var(--paper);-webkit-text-stroke:clamp(6px,1vw,12px) var(--ink);paint-order:stroke fill;filter:drop-shadow(0 6px 0 var(--ink))}
 #menu .pitch{font-size:clamp(17px,2vw,21px);max-width:30ch;margin:26px 0 18px}
+#note3{margin-top:12px;max-width:44ch}
 .foot{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center;background:var(--paper);border:3px solid var(--ink);border-radius:16px;padding:10px 18px;width:fit-content;max-width:100%}
 kbd{font:900 14px/1 Nunito,sans-serif;background:#dff3c9;border:2px solid var(--ink);border-radius:6px;padding:3px 7px;margin-right:5px;display:inline-block}
 .shade{background:#0d2a17c4}
@@ -111,7 +112,8 @@ kbd{font:900 14px/1 Nunito,sans-serif;background:#dff3c9;border:2px solid var(--
     <div>
       <h1>Overgrowth</h1>
       <p class="pitch">Pests and fungi are after your farm. Grow something that shoots back.</p>
-      <button class="go" id="play" type="button">Play</button>
+      <div class="row"><button class="go" id="play3" type="button">Play in 3D</button><button class="go" id="play" type="button">Play in 2D</button></div>
+      <p id="note3" role="status" hidden></p>
     </div>
     <div class="foot">
       <span><kbd>WASD</kbd>Move</span><span><kbd>Left click</kbd>Shoot</span><span><kbd>Right click</kbd>Plant a turret</span><span><kbd>Q</kbd>Grenade</span><span><kbd>F</kbd>Wall-nuts</span><span><kbd>Space</kbd>Dodge</span><span><kbd>1–7</kbd>Switch plant</span>
@@ -127,7 +129,7 @@ kbd{font:900 14px/1 Nunito,sans-serif;background:#dff3c9;border:2px solid var(--
 <section class="panel shade" id="pause" hidden>
   <div class="box"><h2>Paused</h2>
     <ul class="keys">
-      <li><kbd>WASD</kbd>Move</li><li><kbd>Left click</kbd>Shoot at the cursor</li>
+      <li><kbd>WASD</kbd>Move</li><li><kbd>Left click</kbd>Shoot where you aim</li>
       <li><kbd>Right click</kbd>or <kbd>E</kbd>Plant the selected plant as a turret (3 at most)</li>
       <li><kbd>Q</kbd>Throw a grenade <kbd>R</kbd>Switch grenade</li>
       <li><kbd>F</kbd>Put up a row of Wall-nuts</li>
@@ -226,8 +228,11 @@ const MAXSTACK=4;
 const GRASS=0,MOLD=1,ROT=2;
 const G={mode:'menu',t:0};
 const input={x:0,y:0,ax:W/2+100,ay:H/2,fire:false};
-let best={wave:0,time:0};
-try{best={...best,...JSON.parse(localStorage.getItem('overgrowth-best')||'{}')}}catch(e){}
+// the 2D and 3D versions keep separate bests
+const saved=k=>{try{return{wave:0,time:0,...JSON.parse(localStorage.getItem(k)||'{}')}}catch(e){return{wave:0,time:0}}};
+const BESTKEY={2:'overgrowth-best',3:'overgrowth-best-3d'},bests={2:saved(BESTKEY[2]),3:saved(BESTKEY[3])};let best=bests[2];
+// V3 is the 3D view while you play in 3D (see view3d.js), and null in 2D
+let V3=null,view3=null;
 
 function newRun(){
   Object.assign(G,{t:0,time:0,wave:0,kills:0,picks:[],queue:[],spawnT:0,clearT:0,winT:0,endless:false,
@@ -538,7 +543,8 @@ function choose(i,now){if(G.mode!=='pick'||!G.offer[i]||!now&&performance.now()<
 /* ---------- screens ---------- */
 function show(){const m=G.mode;$('menu').hidden=m!=='menu';$('hud').hidden=m==='menu';$('banner').hidden=m!=='play';$('pick').hidden=m!=='pick';$('pause').hidden=m!=='pause';$('end').hidden=m!=='win'&&m!=='dead';$('more').hidden=m!=='win';
   document.body.classList.toggle('playing',m==='play');document.activeElement?.blur?.();
-  if(m==='menu')$('best').textContent=[best.time?'Fastest win '+mmss(best.time):'',best.wave?'Furthest: '+far(best.wave):''].filter(Boolean).join(', ')}
+  if(m==='menu'){const line=v=>{const b=bests[v];return b.wave?v+'D best: '+far(b.wave)+(b.time?', won in '+mmss(b.time):''):''};$('best').textContent=[line(3),line(2)].filter(Boolean).join(' · ')}
+  V3?.mode(m)}
 const far=n=>n===LAST+1?'King Rot':'wave '+n;
 function begin(){newRun();startWave(1);show()}
 function pause(){if(G.mode==='play'){G.mode='pause';input.fire=false;keys.clear();show()}else if(G.mode==='pause'){G.mode='play';show()}}
@@ -546,7 +552,7 @@ function keepGoing(){if(G.mode!=='win')return;G.endless=true;G.p.hp=G.s.hpMax;op
 function finish(win){
   G.mode=win?'win':'dead';input.fire=false;const old={...best};
   best.wave=Math.max(best.wave,G.wave);if(win&&(!best.time||G.time<best.time))best.time=G.time;
-  try{localStorage.setItem('overgrowth-best',JSON.stringify(best))}catch(e){}
+  try{localStorage.setItem(BESTKEY[V3?3:2],JSON.stringify(best))}catch(e){}
   $('endTitle').textContent=win?'The farm is safe':'The farm is overrun';
   $('endText').textContent=win?(old.time&&G.time>=old.time?'King Rot is compost. Again.':'King Rot is compost. That is your fastest win.')+' You can keep going: the pests keep getting stronger.':G.endless?'You held out until wave '+G.wave+'.':isBoss(G.wave)?'You made it all the way to King Rot.':'You reached wave '+G.wave+' of '+LAST+'.';
   $('stats').replaceChildren(...[['Time',mmss(G.time)],['Pests beaten',G.kills],['Grass left',Math.round(grassLeft()*100)+'%'],['Furthest',far(best.wave)],...(best.time?[['Fastest win',mmss(best.time)]]:[])].flatMap(([a,b])=>{const t=document.createElement('dt'),d=document.createElement('dd');t.textContent=a;d.textContent=b;return[t,d]}));
@@ -698,14 +704,15 @@ const flames=[0,1,2,3,4,5].map(i=>sprite(64,80,c=>{c.translate(32,58);flame(c,18
 const molds=[0,1,2,3,4,5].map(i=>sprite(64,64,c=>{c.translate(32,32);const a=i/6*TAU;for(const[x,y,r,k]of[[-11,-7,7,0],[9,-10,5.5,1.5],[12,7,7,3],[-7,11,6,4.4],[1,0,5,2.2]]){const q=r*(1+Math.sin(a+k)*.2);el(c,x,y+1.5,q+1.5,q+1.5,'#6d4693');el(c,x,y,q,q,'#c9a3e6');el(c,x-q*.3,y-q*.3,q*.35,q*.3,'#f0dcff')}}));
 const FLO=['#fff','#ffe066','#ff9ec4','#c9a2ff'];
 
-function resize(){DPR=Math.min(devicePixelRatio||1,2);const w=innerWidth,h=innerHeight;cv.width=w*DPR;cv.height=h*DPR;SC=clamp(Math.sqrt(w*h/(1240*720)),.55,2.4);VW=w/SC;VH=h/SC}
-function toWorld(){input.ax=mouse.x/SC+cam.x-VW/2;input.ay=mouse.y/SC+cam.y-VH/2}
-function moveCam(dt){const p=G.p,e=1-Math.exp(-dt*7),m=70;let tx=p.x+clamp((input.ax-p.x)*.14,-90,90),ty=p.y+clamp((input.ay-p.y)*.14,-70,70);
+function resize(){V3?.resize();DPR=Math.min(devicePixelRatio||1,2);const w=innerWidth,h=innerHeight;cv.width=w*DPR;cv.height=h*DPR;SC=clamp(Math.sqrt(w*h/(1240*720)),.55,2.4);VW=w/SC;VH=h/SC}
+function toWorld(){if(V3)return V3.aim();input.ax=mouse.x/SC+cam.x-VW/2;input.ay=mouse.y/SC+cam.y-VH/2}
+function moveCam(dt){if(V3)return;const p=G.p,e=1-Math.exp(-dt*7),m=70;let tx=p.x+clamp((input.ax-p.x)*.14,-90,90),ty=p.y+clamp((input.ay-p.y)*.14,-70,70);
   tx=VW>W+m*2?W/2:clamp(tx,VW/2-m,W+m-VW/2);ty=VH>H+m*2?H/2:clamp(ty,VH/2-m,H+150-VH/2);cam.x=lerp(cam.x,tx,e);cam.y=lerp(cam.y,ty,e)}
 
 function draw(){
   const c=X,p=G.p,t=G.t;c.setTransform(DPR,0,0,DPR,0,0);
   if(G.mode==='menu')return drawTitle(c);
+  if(V3){c.clearRect(0,0,innerWidth,innerHeight);return V3.draw(c,lastDt)}
   c.fillStyle='#1c5230';c.fillRect(0,0,innerWidth,innerHeight);
   const L=cam.x-VW/2+(G.shake?rnd(-1,1)*G.shake:0),U=cam.y-VH/2+(G.shake?rnd(-1,1)*G.shake:0);c.scale(SC,SC);c.translate(-L,-U);
   c.drawImage(field,-PAD,-PAD);
@@ -800,16 +807,16 @@ function setMute(v){muted=v;try{localStorage.setItem('overgrowth-mute',v?'1':'0'
 
 /* ---------- controls ---------- */
 const keys=new Set(),MOVE={KeyW:[0,-1],ArrowUp:[0,-1],KeyS:[0,1],ArrowDown:[0,1],KeyA:[-1,0],ArrowLeft:[-1,0],KeyD:[1,0],ArrowRight:[1,0]};
-function readKeys(){let x=0,y=0;for(const k of keys)if(MOVE[k]){x+=MOVE[k][0];y+=MOVE[k][1]}input.x=Math.sign(x);input.y=Math.sign(y)}
+function readKeys(){let x=0,y=0;for(const k of keys)if(MOVE[k]){x+=MOVE[k][0];y+=MOVE[k][1]}input.x=Math.sign(x);input.y=Math.sign(y);V3?.steer()}
 addEventListener('keydown',e=>{
   if(e.ctrlKey||e.metaKey||e.altKey)return;wake();const k=e.code,m=G.mode;
   if(m==='play'){if(MOVE[k]||k==='Space'||k==='Tab')e.preventDefault();if(MOVE[k])keys.add(k);if(e.repeat)return;if(k==='Space')roll();if(k==='KeyE')plantTurret();if(k==='KeyQ')throwGrenade();if(k==='KeyR')cycleGrenade();if(k==='KeyF')placeNuts();if(/^Digit[1-7]$/.test(k)){const i=+k[5]-1;G.own[i]?select(i):say('Not grown yet')}}
   if(e.repeat)return;
   if(m==='pick'&&/^Digit[1-7]$/.test(k))choose(+k[5]-1);
-  if(k==='KeyP'||k==='Escape')pause();if(k==='KeyM')setMute(!muted)});
+  if(k==='KeyP'||k==='Escape'&&!V3?.justLost())pause();if(k==='KeyM')setMute(!muted)});
 addEventListener('keyup',e=>keys.delete(e.code));
-addEventListener('pointermove',e=>{mouse.x=e.clientX;mouse.y=e.clientY});
-cv.addEventListener('pointerdown',e=>{wake();mouse.x=e.clientX;mouse.y=e.clientY;if(G.mode!=='play')return;toWorld();if(e.button===0)input.fire=true;if(e.button===2)plantTurret()});
+addEventListener('pointermove',e=>{mouse.x=e.clientX;mouse.y=e.clientY;if(V3&&G.mode==='play')V3.look(e.movementX,e.movementY)});
+cv.addEventListener('pointerdown',e=>{wake();mouse.x=e.clientX;mouse.y=e.clientY;if(G.mode!=='play')return;if(V3&&!document.pointerLockElement)V3.lock();toWorld();if(e.button===0)input.fire=true;if(e.button===2)plantTurret()});
 // a second button pressed while the first is held arrives as a move, not a press
 cv.addEventListener('mousedown',e=>{e.preventDefault();window.focus();if(G.mode!=='play')return;if(e.button===0)input.fire=true;else if(e.button===2&&(e.buttons&1)){toWorld();plantTurret()}});
 addEventListener('mouseup',e=>{if(e.button===0)input.fire=false});addEventListener('pointerup',e=>{if(e.button===0||!(e.buttons&1))input.fire=false});
@@ -817,24 +824,34 @@ addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('wheel',e=>{if(G.mode==='play'&&Math.abs(e.deltaY)>3&&performance.now()-(cycle.at||0)>90){cycle.at=performance.now();cycle(e.deltaY>0?1:-1)}},{passive:true});
 addEventListener('blur',()=>{keys.clear();if(G.mode==='play')pause()});
 addEventListener('resize',resize);
-$('play').onclick=$('again').onclick=()=>{wake();begin()};$('resume').onclick=pause;$('pauseBtn').onclick=pause;$('mute').onclick=()=>{wake();setMute(!muted);document.activeElement.blur()};
+$('play').onclick=()=>{wake();setView(null);begin()};$('again').onclick=()=>{wake();begin()};$('play3').onclick=async()=>{wake();if(await load3D())begin()};$('play3').onpointerenter=()=>load3D(true);$('resume').onclick=pause;$('pauseBtn').onclick=pause;$('mute').onclick=()=>{wake();setMute(!muted);document.activeElement.blur()};
 $('more').onclick=keepGoing;$('quit').onclick=$('home').onclick=()=>{G.mode='menu';G.boss=null;$('hurt').style.opacity=0;last.hurtA=-1;show()};
 $('touch').hidden=matchMedia('(any-pointer:fine)').matches;
 
+/* ---------- switching between 2D and 3D ---------- */
+function setView(v){if(V3&&V3!==v)V3.on(false);V3=v;best=bests[v?3:2];v?.on(true)}
+// view3d.js and its 3D library load the first time someone wants them
+async function load3D(early){const n=$('note3'),b=$('play3');
+  if(!early){n.hidden=true;b.disabled=true;b.textContent='Loading 3D…'}
+  try{view3||=(async()=>{if(!window.overgrowth3D)await new Promise((ok,no)=>{const s=document.createElement('script');s.src='view3d.js';s.onload=ok;s.onerror=()=>no(Error('view3d.js did not load'));document.head.append(s)});return window.overgrowth3D(window.overgrowth)})();
+    const v=await view3;if(!early)setView(v);return true}
+  catch(e){view3=null;console.warn('3D:',e.message);if(!early){n.textContent='The 3D version could not start. It needs an internet connection and a browser with 3D graphics turned on. The 2D version still works.';n.hidden=false}return false}
+  finally{if(!early){b.disabled=false;b.textContent='Play in 3D'}}}
+
 /* ---------- main loop ---------- */
-let then=0;
-function frame(now){const dt=Math.min(.033,(now-then)/1000||0);then=now;
+let then=0,lastDt=0;
+function frame(now){const dt=lastDt=Math.min(.033,(now-then)/1000||0);V3?.watch(now-then);then=now;
   if(G.mode==='play'){readKeys();toWorld();step(dt);moveCam(dt);toWorld()}
   music();draw();if(G.mode!=='menu')hud();requestAnimationFrame(frame)}
-function boot(d){
+async function boot(d){
   newRun();G.mode='menu';resize();setMute(muted);
-  if(d&&d.wave){newRun();for(const id of d.picks)apply(id);G.p.hp=Math.min(d.hp,G.s.hpMax);G.time=d.time;G.kills=d.kills;G.endless=!!d.endless;startWave(d.wave);G.mode='pause'}
+  if(d&&d.wave){if(d.view===3)await load3D();newRun();for(const id of d.picks)apply(id);G.p.hp=Math.min(d.hp,G.s.hpMax);G.time=d.time;G.kills=d.kills;G.endless=!!d.endless;startWave(d.wave);G.mode='pause'}
   show();requestAnimationFrame(frame)}
 // if this page is updated while someone plays, they restart the same wave
 const hot=window.claude?.hot;
-hot?.snapshot?.(()=>['play','pick','pause'].includes(G.mode)?{wave:G.mode==='pick'?G.wave+1:G.wave,endless:G.endless,picks:G.picks,hp:Math.max(40,G.p.hp),time:G.time,kills:G.kills}:{});
+hot?.snapshot?.(()=>['play','pick','pause'].includes(G.mode)?{view:V3?3:2,wave:G.mode==='pick'?G.wave+1:G.wave,endless:G.endless,picks:G.picks,hp:Math.max(40,G.p.hp),time:G.time,kills:G.kills}:{});
 if(hot?.ready)hot.ready(boot);else boot(hot?.data);
-window.overgrowth={G,input,step,begin,startWave,choose,apply,select,plantTurret,throwGrenade,cycleGrenade,placeNuts,roll,spawn,show,draw,hud,infect,at,grassLeft,moveCam,cam,icon,newThings,keepGoing,isBoss,PLANTS,ATTACH,GRENADES,SHIELDS,FOES,TIERS,WAVES,UPS}; // for testing
+window.overgrowth={G,input,step,begin,startWave,choose,apply,select,plantTurret,throwGrenade,cycleGrenade,placeNuts,roll,spawn,show,draw,hud,infect,at,grassLeft,moveCam,cam,icon,newThings,keepGoing,isBoss,PLANTS,ATTACH,GRENADES,SHIELDS,FOES,TIERS,WAVES,UPS,FOE_COL,W,H,CX,CY,cv,mouse,calm,plantSpot,pause,setView,load3D,get V3(){return V3}}; // for view3d.js and testing
 }
 </script>
 </body>

@@ -1,8 +1,11 @@
 # Overgrowth
 
-A top-down cartoon shooter where pests and fungi attack your farm and your weapons are plants.
+A cartoon shooter where pests and fungi attack your farm and your weapons are plants. It comes in two versions with the same rules:
 
-To play, download `index.html` and open it in a desktop browser. There is nothing to install.
+- **3D:** you are the plant, seen from behind, with a crosshair in the middle of the screen.
+- **2D:** you carry the plants, seen from above.
+
+To play, download `index.html` and `view3d.js` into the same folder and open `index.html` in a desktop browser. There is nothing to install. The 3D version needs an internet connection, because it loads the [Three.js](https://threejs.org) library.
 
 ## How to play
 
@@ -11,7 +14,8 @@ Survive 8 waves, then beat King Rot. That takes about 10 minutes. After that you
 | Control | What it does |
 |---|---|
 | WASD or arrow keys | Move |
-| Left click | Shoot at the cursor |
+| Mouse | Aim. In 3D it also turns you around |
+| Left click | Shoot |
 | Right click or E | Plant the selected plant as a turret, 3 at most |
 | Q | Throw a grenade |
 | R | Switch grenade |
@@ -33,11 +37,14 @@ After each wave you choose something new to grow, then a boost.
 
 ## Changing the game
 
-The whole game is in `index.html`, including the art and sound, which are made in code. The numbers that set the difficulty are together near the top of the script, under "tuning".
+The rules, menus, sound and 2D art are in `index.html`. The 3D models, farm, viewpoint and effects are in `view3d.js`, which draws the same live game. All art and sound is made in code. The numbers that set the difficulty are together near the top of the script, under "tuning".
 
-To add an enemy, add a row to `FOES`, its three tier colors to `FOE_COL`, a drawing to `FOE_ART`, and a count to the waves in `WAVES` where it should appear. It gets its stronger tiers and its place in the endless waves automatically.
+To add an enemy, add a row to `FOES`, its three tier colors to `FOE_COL`, a drawing to `FOE_ART`, a model to `FOE3` in `view3d.js`, and a count to the waves in `WAVES` where it should appear. It gets its stronger tiers and its place in the endless waves automatically.
 
-To check a change, run `node test/serve.js`, open http://localhost:4173, and load `/rules.js` or `/bot.js` on the page:
+To check a change, run `node test/serve.js`, open http://localhost:4173, and load `/rules.js`, `/rules3d.js` or `/bot.js` on the page:
 
 - `rules()` checks each plant, attachment, grenade, shield, enemy, and the boss.
+- `await rules3d()` checks aiming, movement, models and menus in 3D.
 - `bots(0.5, 10)` plays 10 full runs with a bot and shows how far it got. The first number is its skill, from about -0.4 (a beginner) to 0.9.
+
+The 3D version picks its level of detail from how fast the computer can draw it. The levels are in `LEVELS` in `view3d.js`.
