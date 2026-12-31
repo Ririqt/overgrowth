@@ -37,7 +37,7 @@ button.go:hover{background:#ffe27a}
 .bar i{position:absolute;inset:0;transform-origin:left;border-radius:9px;box-shadow:inset 0 5px 0 #ffffff55}
 .bar span{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:13px;line-height:1;text-shadow:0 1px 2px #000a}
 #hp i{background:var(--heart)}#water i{background:var(--water)}
-#water.dry{border-color:var(--sun)}#water.rooted{border-color:#7dff8a;box-shadow:0 0 10px #5dff7a}
+#hp.sap{border-color:var(--sun);box-shadow:0 0 12px var(--sun)}#hp.sap i{background:#ff9d2e}#water.dry{border-color:var(--sun)}#water.rooted{border-color:#7dff8a;box-shadow:0 0 10px #5dff7a}
 #focus{position:relative;width:fit-content;color:#fff;font-size:13px;line-height:1;padding:5px 10px;border-radius:9px;background:#12302088;overflow:hidden;text-shadow:0 1px 2px #000a}
 #focus i{position:absolute;inset:auto 0 0;height:3px;background:#a9f5df;transform-origin:left}#focus span{position:relative}#focus.on{background:#0f7a63}
 #mid{position:absolute;left:50%;top:12px;transform:translateX(-50%);text-align:center;color:#fff;text-shadow:0 2px 0 var(--ink),0 0 6px var(--ink);width:min(460px,34vw)}
@@ -93,10 +93,16 @@ kbd{font:900 14px/1 Nunito,sans-serif;background:#dff3c9;border:2px solid var(--
 .box h2{color:var(--ink);text-align:left}
 .box dl{display:grid;grid-template-columns:1fr auto;gap:6px 18px;margin:16px 0 22px;font-size:17px}
 .box dd{margin:0;text-align:right;font-family:"Lilita One","Arial Black",sans-serif;font-weight:400;font-size:20px}
+.box.wide{width:min(800px,100%)}.cols{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:24px;margin:14px 0 18px}.cols dl{margin:0;align-content:start}
+figure{margin:0}#lapse{display:block;width:100%;height:auto;border:3px solid var(--ink);border-radius:12px}figcaption{font-size:14px;margin-top:6px}figcaption b{color:#7a35b5}figcaption i{font-style:normal;color:#7a4323}
+.daily{align-items:center;margin-top:14px}#dailyNote{max-width:36ch;background:var(--paper);border:3px solid var(--ink);border-radius:12px;padding:6px 14px;font-size:15px;line-height:1.3}
+#almanac{margin-top:14px;width:fit-content;max-width:min(560px,100%);background:var(--paper);border:3px solid var(--ink);border-radius:14px}#almanac summary{cursor:pointer;padding:9px 16px;font:400 18px/1.4 "Lilita One","Arial Black",sans-serif;border-radius:11px}#almanac summary:hover{background:#fff3a8}#almanac summary:focus-visible{outline:4px solid var(--water);outline-offset:3px}#pages{font:700 15px/1.4 Nunito,"Trebuchet MS",sans-serif;margin-left:10px;color:#a83b00}
+#almanac>p{padding:4px 16px 8px;font-size:15px}#muts{display:grid;gap:2px;padding:0 8px 10px}#muts label{display:grid;grid-template-columns:auto 1fr;gap:0 10px;padding:6px 8px;border-radius:9px;cursor:pointer;font-size:15px;line-height:1.35}#muts label:hover{background:#eef8dc}#muts input{width:20px;height:20px;margin:1px 0 0;accent-color:#3c8f3a;grid-row:1/3}#muts b{font:400 17px/1.3 "Lilita One","Arial Black",sans-serif}
+#mods{width:fit-content;color:#fff;font-size:13px;line-height:1.2;padding:5px 10px;border-radius:9px;background:#12302088;text-shadow:0 1px 2px #000a}
 .keys{list-style:none;margin:16px 0 22px;padding:0;display:grid;gap:9px}
 .row{display:flex;gap:12px;flex-wrap:wrap}
 @media(max-width:820px){.slot{width:46px;height:58px}.slot canvas{width:32px;height:32px;margin-top:4px}.slot em{font-size:11px;white-space:nowrap}.slot .pin{width:20px;height:20px;margin:0}#tray{gap:3px;padding:6px}}
-@media(max-width:720px){.gap{margin:2px 0}.packet{width:min(100%,186px)}#wave{font-size:20px}#grass{width:100%;text-align:right}}
+@media(max-width:720px){.cols{grid-template-columns:1fr}.gap{margin:2px 0}.packet{width:min(100%,186px)}#wave{font-size:20px}#grass{width:100%;text-align:right}}
 @media(max-width:560px){#cards{flex-direction:column;align-items:center}.packet{width:min(100%,330px);display:grid;grid-template-columns:104px 1fr;padding:0;text-align:left}.packet .art{grid-row:1/3;border:0;border-right:3px solid var(--ink);padding:10px 0;height:100%}.packet .art canvas{width:80px;height:80px}.packet p{padding-bottom:12px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -110,6 +116,7 @@ kbd{font:900 14px/1 Nunito,sans-serif;background:#dff3c9;border:2px solid var(--
     <div class="bar" id="hp"><i></i><span></span></div>
     <div class="bar" id="water"><i></i><span></span></div>
     <div id="focus" hidden><i></i><span>[Tab] Tactical View</span></div>
+    <div id="mods" hidden></div>
   </div>
   <div id="mid"><div class="num" id="wave"></div><div id="left"></div><div class="bar" id="boss" hidden><i></i><span>King Rot</span></div></div>
   <div id="tools"><span id="grass"></span><button id="mute" type="button">Mute</button><button id="pauseBtn" type="button">Pause</button></div>
@@ -123,10 +130,12 @@ kbd{font:900 14px/1 Nunito,sans-serif;background:#dff3c9;border:2px solid var(--
       <h1>Overgrowth</h1>
       <p class="pitch">Pests and fungi are after your farm. Grow something that shoots back.</p>
       <div class="row"><button class="go" id="play3" type="button">Play in 3D</button><button class="go" id="play" type="button">Play in 2D</button></div>
+      <div class="row daily"><button id="daily" type="button">Daily Farm</button><p id="dailyNote"></p></div>
       <p id="note3" role="status" hidden></p>
+      <details id="almanac"><summary>Almanac<span id="pages"></span></summary><p>Change how your next run plays. These runs do not count for your best.</p><div id="muts"></div></details>
     </div>
     <div class="foot">
-      <span><kbd>WASD</kbd>Move</span><span><kbd>Left click</kbd>Shoot</span><span><kbd>Right click</kbd>Plant a turret</span><span><kbd>Q</kbd>Grenade</span><span><kbd>F</kbd>Wall-nuts</span><span><kbd>Space</kbd>Dodge</span><span><kbd>1–7</kbd>Switch plant</span>
+      <span><kbd>WASD</kbd>Move</span><span><kbd>Left click</kbd>Shoot</span><span><kbd>Right click</kbd>Plant a turret</span><span><kbd>Q</kbd>Grenade</span><span><kbd>F</kbd>Wall-nuts</span><span><kbd>Space</kbd>Dodge</span><span><kbd>Shift</kbd>Root down</span><span><kbd>Tab</kbd>View from above (3D)</span><span><kbd>1–7</kbd>Switch plant</span>
       <span id="best"></span><span id="touch" hidden>You need a keyboard and mouse to play.</span>
     </div>
   </div>
@@ -146,14 +155,16 @@ kbd{font:900 14px/1 Nunito,sans-serif;background:#dff3c9;border:2px solid var(--
       <li><kbd>Space</kbd>Dodge roll, nothing can hurt you during it</li>
       <li><kbd>Shift</kbd>or <kbd>C</kbd>Hold on healthy grass to root down: no moving, but more water, faster shots and less damage</li>
       <li><kbd>Tab</kbd>Hold in 3D to see the farm from above in slow motion, and plant where you point</li>
+      <li><kbd>Hold fire</kbd>With no water left, your plant drinks your health instead, down to 20. Let go to save it</li>
       <li><kbd>1–7</kbd>or mouse wheel: switch plant</li><li><kbd>P</kbd>Pause <kbd>M</kbd>Mute</li>
     </ul>
     <div class="row"><button class="go" id="resume" type="button">Resume</button><button id="quit" type="button">Quit to title</button></div></div>
 </section>
 
 <section class="panel shade" id="end" hidden>
-  <div class="box"><h2 id="endTitle"></h2><p id="endText"></p><dl id="stats"></dl>
-    <div class="row"><button class="go" id="more" type="button">Keep going</button><button id="again" type="button">Play again</button><button id="home" type="button">Title screen</button></div></div>
+  <div class="box wide"><h2 id="endTitle"></h2><p id="endText"></p>
+    <div class="cols"><figure><canvas id="lapse" width="500" height="350" role="img" aria-label="Your farm after each wave, from the first to the last"></canvas><figcaption>Your farm, wave by wave: grass, <b>mold</b> and <i>rot</i></figcaption></figure><dl id="stats"></dl></div>
+    <div class="row"><button class="go" id="more" type="button">Keep going</button><button id="again" type="button">Play again</button><button id="copy" type="button">Copy Result Card</button><button id="home" type="button">Title screen</button></div></div>
 </section>
 
 <script>
@@ -161,10 +172,14 @@ kbd{font:900 14px/1 Nunito,sans-serif;background:#dff3c9;border:2px solid var(--
 'use strict';
 /* ---------- helpers ---------- */
 const $=id=>document.getElementById(id),TAU=Math.PI*2;
-const rnd=(a=1,b)=>b===undefined?Math.random()*a:a+Math.random()*(b-a);
+// every random choice in the rules goes through luck, so the Daily Farm can swap in dice that fall the same way for everyone
+let luck=Math.random;
+const mulberry32=a=>()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const seedOf=s=>{let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return h>>>0};
+const rnd=(a=1,b)=>b===undefined?luck()*a:a+luck()*(b-a);
 const clamp=(v,a,b)=>v<a?a:v>b?b:v, lerp=(a,b,t)=>a+(b-a)*t, dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
-const pickOne=a=>a[Math.random()*a.length|0];
-const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const pickOne=a=>a[luck()*a.length|0];
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=luck()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const mmss=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 
@@ -213,7 +228,7 @@ const FOES={
   king: {hp:12500,speed:40,r:78,dmg:26,seed:0,  eat:80,move:'boss'}};
 // every enemy comes in three strengths, and stronger ones get more common as waves go on
 const TIERS=[{hp:1,size:1,dmg:1,seeds:0},{hp:1.9,size:1.2,dmg:1.25,seeds:1},{hp:3.4,size:1.42,dmg:1.5,seeds:2}];
-const tierFor=w=>{const r=Math.random(),alpha=clamp((w-6)*.035,0,.35),tough=clamp((w-3)*.06,0,.5);return r<alpha?2:r<alpha+tough?1:0};
+const tierFor=w=>{const r=luck(),alpha=clamp((w-6)*.035,0,.35),tough=clamp((w-3)*.06,0,.5);return r<alpha?2:r<alpha+tough?1:0};
 // over = seconds the wave takes to arrive
 const WAVES=[null,
   {over:30,aphid:7},
@@ -227,11 +242,21 @@ const WAVES=[null,
 const LAST=8;
 // enemy health by wave: gentle at first, then it climbs to keep up with your plants
 const waveHp=w=>1+.06*(w-1)+.034*(w-1)**2;
-const isBoss=n=>n%(LAST+1)===0;
+// the Almanac: changes to a run that you can switch on from the title screen. The Daily Farm picks one for you
+const MUTS=[
+  {id:'monsoon',name:'Monsoon',         desc:'Heavy rain all day. Water refills 35% faster, but so do the pests: they move 15% faster.'},
+  {id:'drought',name:'Drought',         desc:'Water refills 40% slower. Beaten pests drop twice the seeds.'},
+  {id:'harvest',name:'Bountiful Harvest',desc:'Start with an extra DPS plant and room for 4 turrets. Pests have 35% more health.'},
+  {id:'chaos',  name:'Overgrown Chaos', desc:'Pests arrive faster, blasts are larger, and King Rot comes every 6 waves.'}];
+const mods=new Set(),mut=id=>!!G.mut&&G.mut.has(id);
+// the wave before King Rot
+const finalWave=()=>mut('chaos')?5:LAST;
+const isBoss=n=>n%(finalWave()+1)===0;
 // past the king, waves keep growing from wave 8
 const waveFor=n=>{if(n<=LAST)return WAVES[n];const o={...WAVES[LAST]};for(const k in o)if(k!=='over')o[k]=Math.round(o[k]*(1+.09*(n-LAST)));return o};
 // 0 morning (waves 1-2), 1 a shower passes over (3-5, with rain in 4 and 5), 2 sunset (6-8), 3 dusk for King Rot; then the same again
-const dayOf=n=>(n-1)%(LAST+1)+1,moodOf=n=>isBoss(n)?3:dayOf(n)<3?0:dayOf(n)<6?1:2,rainOf=n=>!isBoss(n)&&(dayOf(n)===4||dayOf(n)===5)?.6:0;
+const dayOf=n=>{const d=(n-1)%(finalWave()+1)+1;return finalWave()===LAST?d:[1,4,5,6,8,9][d-1]};
+const moodOf=n=>isBoss(n)?3:mut('monsoon')?1:dayOf(n)<3?0:dayOf(n)<6?mut('drought')?0:1:2,rainOf=n=>mut('monsoon')?1:!mut('drought')&&!isBoss(n)&&(dayOf(n)===4||dayOf(n)===5)?.6:0;
 const INTRO={1:'Aphids: small, fast and in packs',2:'Puffballs: their spores start mold',3:'Boars: step aside when they charge',4:'Toadstools: mold grows wherever they walk',5:'Crows: they go for your turrets',6:'Moles: watch for moving dirt',7:'Twincaps: they split in two',8:'The last wave before the king'};
 const UPS=[
   {id:'thorns', name:'Sharper Thorns',c:'#ffb27a',desc:'All your plants do 20% more damage.',fn:s=>s.dmg+=.2},
@@ -254,12 +279,19 @@ const BESTKEY={2:'overgrowth-best',3:'overgrowth-best-3d'},bests={2:saved(BESTKE
 // V3 is the 3D view while you play in 3D (see view3d.js), and null in 2D
 let V3=null,view3=null;
 
-function newRun(){
-  Object.assign(G,{t:0,time:0,wave:0,kills:0,picks:[],queue:[],spawnT:0,clearT:0,winT:0,endless:false,
+// the Daily Farm: today's date (UTC) decides the drops, the cards and one Almanac page, the same for everyone
+const today=()=>new Date().toISOString().slice(0,10),pageOf=day=>MUTS[mulberry32(seedOf(day+'page'))()*MUTS.length|0].id;
+// in a daily run, what happens inside fn depends only on the date and the salt
+function fixed(salt,fn){if(!G.daily)return fn();const was=luck;luck=mulberry32(seedOf(G.daily+salt));try{return fn()}finally{luck=was}}
+let dailyBest={};try{dailyBest=JSON.parse(localStorage.getItem('overgrowth-daily')||'{}')||{}}catch(e){}
+
+function newRun(daily=null,pages=daily?[pageOf(daily)]:mods){
+  G.daily=daily;G.mut=new Set(pages);
+  Object.assign(G,{t:0,time:0,wave:0,kills:0,picks:[],queue:[],spawnT:0,clearT:0,winT:0,endless:false,won:false,
     tile:new Uint8Array(CX*CY),age:new Float32Array(CX*CY),wet:new Float32Array(CX*CY),bloom:new Uint8Array(CX*CY),molds:0,moldT:0,green:1,
     foes:[],shots:[],balls:[],lobs:[],turrets:[],walls:[],zones:[],beams:[],seeds:[],bits:[],texts:[],swipes:[],rings:[],debris:[],shake:0,hitstop:0,boss:null,sayT:0,mood:0,rain:0,rainT:0,
-    links:[],waves:[],dry:0,sapT:0,focus:3,spent:false,tac:false,
-    own:PLANTS.map((p,i)=>i===0),sel:0,att:{},graft:{},perk:{},gsel:'cherry',kit:{cherry:{n:2,t:0},nut:{n:1,t:0}},
+    links:[],waves:[],dry:0,sapT:0,sapped:0,sapHud:0,focus:3,spent:false,tac:false,
+    own:PLANTS.map((p,i)=>i===0),sel:0,att:{},graft:{},frames:[{w:0,t:new Uint8Array(CX*CY)}],perk:{},gsel:'cherry',kit:{cherry:{n:2,t:0},nut:{n:1,t:0}},
     s:{dmg:1,rate:1,hpMax:100,waterMax:100,regen:1,speed:1,rollCd:.95,tHp:1,tDmg:1,seedR:62,heal:4,grow:1,boom:1}});
   G.p={x:W/2,y:H/2,vx:0,vy:0,hp:100,water:100,shell:0,calm:0,cd:0,inv:0,roll:0,rollCd:0,rx:0,ry:0,moldT:0,face:0,walk:0,kick:0,r:14,rooted:false,grip:0};input.root=false;
   cam.x=W/2;cam.y=H/2;
@@ -314,12 +346,12 @@ function kill(f){
     regrow(f.x,f.y,900);G.winT=2.6;return}
   if(D.splits)for(const q of[-1,1]){const o=spawn(D.splits,f.x+q*16,f.y,f.tier);o.born=.12;o.kx=q*220}
   // the more ground is lost, the more seeds drop, so a rotten garden can recover
-  let n=D.seed;n=(n>=1?n:Math.random()<n+.7*(1-G.green)?1:0)+TIERS[f.tier].seeds;
+  let n=D.seed;n=((n>=1?n:fixed('seed'+G.kills,()=>luck())<n+.7*(1-G.green)?1:0)+TIERS[f.tier].seeds)*(mut('drought')?2:1);
   for(let i=0;i<n;i++)G.seeds.push({x:clamp(f.x+(n>1?rnd(-34,34):0),20,W-20),y:clamp(f.y+(n>1?rnd(-34,34):0),20,H-20),t:15,pull:0})}
 function hitPlayer(d){const p=G.p;if(p.inv>0||p.roll>0||G.winT>0)return false;p.calm=0;if(p.rooted)d*=.75;
   const q=Math.min(p.shell,d);if(q>0){p.shell-=q;d-=q;puff(p.x,p.y,'#ff9a2e',6,130);if(p.shell<=0)sfx('crunch')}
   p.hp-=d;p.inv=.75;if(d>0){G.hurtA=1;puff(p.x,p.y,'#ff4d6d',6,120)}shake(7);sfx('hurt');return true}
-function blast(x,y,r,d,k,src){
+function blast(x,y,r,d,k,src){if(mut('chaos'))r*=1.3;
   for(const f of G.foes){const q=Math.hypot(f.x-x,f.y-y);if(q<r+f.r){const w=q||1;hurt(f,d*(q<r*.6?1:.65),(f.x-x)/w*260,(f.y-y)/w*260,src)}}
   G.rings.push({x,y,r,t:0,c:{melon:'#7fd4ff',cherry:'#ff4d6d',ignite:'#ffe14a',pop:'#ffcf5a'}[k]||'#ffd23f'});
   if(k==='melon'){clean(x,y,r+18);puff(x,y,'#7fd4ff',12,190);puff(x,y,'#ff5d73',6,150);sfx('splash')}
@@ -341,7 +373,7 @@ function shoot(){
   const p=G.p,s=G.s,w=PLANTS[G.sel];if(p.cd>0||p.roll>0)return;
   // with no water left, holding fire for a quarter of a second spends your own sap (health) instead
   const sap=p.water<w.cost;if(sap&&!(G.dry>.25&&p.hp>20)){say('Out of water');p.cd=.25;return}
-  if(sap){p.hp-=Math.ceil(w.cost*.45);for(let i=0;i<4;i++)bit({x:p.x+rnd(-12,12),y:p.y-8,vx:rnd(-50,50),vy:rnd(-90,-30),g:160,c:i%2?'#ffd23f':'#ffb01f',r:rnd(3,6),life:.5,max:.5});if(G.sapT<=0){G.sapT=.7;text(p.x,p.y-44,'SAP!','#ffcf3f');sfx('sap')}}
+  if(sap){p.hp-=Math.ceil(w.cost*.45);for(let i=0;i<4;i++)bit({x:p.x+rnd(-12,12),y:p.y-8,vx:rnd(-50,50),vy:rnd(-90,-30),g:160,c:i%2?'#ffd23f':'#ffb01f',r:rnd(3,6),life:.5,max:.5});G.sapped=(G.sapT>0?G.sapped:0)+Math.ceil(w.cost*.45);if(G.sapT<=0||w.cost>4){G.sapT=.7;text(p.x,p.y-44,'SAP! -'+G.sapped+' health','#ffcf3f');G.sapped=0;sfx('sap')}G.sapHud=.35;}
   // carry over the leftover time, so fast plants keep their real rate at any frame rate
   if(!sap)p.water-=w.cost;p.cd=Math.max(p.cd,-.034)+w.cd/s.rate/(G.att[w.id]==='coffee'?2:1)/(p.rooted?1.35:1);p.kick=1;const graft=G.graft[w.id];
   const a=Math.atan2(input.ay-p.y,input.ax-p.x),c=Math.cos(a),n=Math.sin(a),x=p.x+c*26,y=p.y+n*26-4;
@@ -363,7 +395,7 @@ function plantSpot(){const p=G.p,dx=input.ax-p.x,dy=input.ay-p.y,d=Math.hypot(dx
   return{x,y,why}}
 function plantTurret(){
   if(G.mode!=='play')return;const q=plantSpot(),w=PLANTS[G.sel];if(q.why)return say(q.why);
-  G.p.water-=w.plant;if(G.turrets.length>=3){const o=G.turrets.shift();leaves(o.x,o.y,8)}
+  G.p.water-=w.plant;if(G.turrets.length>=(mut('harvest')?4:3)){const o=G.turrets.shift();leaves(o.x,o.y,8)}
   const hp=w.thp*G.s.tHp;G.turrets.push({k:w.id,x:q.x,y:q.y,hp,max:hp,cd:.4,a:0,t:0,r:20,flash:0});leaves(q.x,q.y,9);sfx('plant')}
 function throwGrenade(){
   if(G.mode!=='play')return;const g=GRENADES.find(q=>q.id===G.gsel),k=G.kit[g.id],p=G.p;if(k.n<=0)return say(g.name+' is still growing');
@@ -393,13 +425,14 @@ function startWave(n){
   G.wave=n;G.mode='play';G.queue=[];G.clearT=0;G.winT=0;G.mood=moodOf(n);G.rain=rainOf(n);
   if(isBoss(n)){const a=G.p.y>H/2?-1:1;spawn('king',clamp(G.p.x,300,W-300),clamp(G.p.y+a*400,220,H-220),0);banner('King Rot','Watch the ground for falling pods');sfx('roar');return}
   const w=waveFor(n),q=[];for(const k in w)if(k!=='over')for(let i=0;i<w[k];i++)q.push(k);
-  G.queue=shuffle(q);G.gap=w.over/q.length;G.spawnT=1.4;banner('Wave '+n,INTRO[n]||'They keep getting stronger');sfx('wave')}
-function spawn(k,x,y,tier=0){const d=FOES[k],q=TIERS[tier],hp=d.hp*q.hp*(k==='king'?1+(G.wave>9?(G.wave-9)*.13:0):waveHp(G.wave));
+  G.queue=fixed('wave'+n,()=>shuffle(q));G.gap=w.over/q.length*(mut('chaos')?.7:1);G.spawnT=1.4;banner('Wave '+n,INTRO[n]||'They keep getting stronger');sfx('wave')}
+function spawn(k,x,y,tier=0){const d=FOES[k],q=TIERS[tier],hp=d.hp*q.hp*(mut('harvest')?1.35:1)*(k==='king'?1+(G.wave>9?(G.wave-9)*.13:mut('chaos')&&G.wave<9?-.35:0):waveHp(G.wave));
   const f={k,tier,x,y,vx:0,vy:0,kx:0,ky:0,hp,max:hp,r:d.r*q.size,dmg:d.dmg*q.dmg*(1+.045*(G.wave-1)),born:k==='king'?1.6:.7,flash:0,helm:k==='mole',cd:rnd(1.2,2.6),fl:rnd(2,6),ph:rnd(TAU),slow:1,chill:0,sting:0,frozen:0,scare:0,
     st:'walk',tm:1,a:0,under:d.move==='dig',step:0,tell:0,side:Math.random()<.5?-1:1};
   G.foes.push(f);if(k==='king')G.boss=f;return f}
-function spawnNext(){
-  const k=G.queue.pop(),p=G.p,tier=tierFor(G.wave),n=FOES[k].pack||1;let x,y,i=0;
+function spawnNext(){const k=G.queue.pop();fixed('drop'+G.wave+':'+G.queue.length,()=>arrive(k))}
+function arrive(k){
+  const p=G.p,tier=tierFor(G.wave),n=FOES[k].pack||1;let x,y,i=0;
   do{const a=rnd(TAU),d=rnd(470,690);x=p.x+Math.cos(a)*d;y=p.y+Math.sin(a)*d;i++}while((x<40||y<40||x>W-40||y>H-40)&&i<40);
   x=clamp(x,40,W-40);y=clamp(y,40,H-40);
   if(n>1)for(i=0;i<n;i++)spawn(k,clamp(x+rnd(-46,46),20,W-20),clamp(y+rnd(-46,46),20,H-20),tier);else spawn(k,x,y,tier)}
@@ -414,7 +447,7 @@ function step(dt){
   // Root Down: on healthy grass you can stand fast for more water, faster shots and less damage
   const was=p.rooted;p.rooted=input.root&&p.roll<=0&&!ending&&G.tile[at(p.x,p.y)]===GRASS;p.grip=clamp(p.grip+(p.rooted?dt*6:-dt*9),0,1);
   if(p.rooted&&!was){leaves(p.x,p.y+8,7);sfx('plant')}else if(input.root&&!p.rooted&&p.roll<=0&&!ending)say('Roots need healthy grass');
-  G.sapT-=dt;if(!input.fire)G.dry=0;else if(p.water<PLANTS[G.sel].cost)G.dry+=dt;
+  G.sapT-=dt;G.sapHud-=dt;G.dry=input.fire&&p.water<PLANTS[G.sel].cost?G.dry+dt:0;
   const il=Math.hypot(input.x,input.y)||1,sp=p.rooted?0:218*s.speed;
   if(p.roll>0){p.roll-=dt;p.vx=p.rx*600;p.vy=p.ry*600;if(p.roll<=0)p.inv=Math.max(p.inv,.1)}
   else{const e=1-Math.exp(-dt*16);p.vx=lerp(p.vx,input.x/il*sp,e);p.vy=lerp(p.vy,input.y/il*sp,e)}
@@ -423,7 +456,7 @@ function step(dt){
   const here=at(p.x,p.y),ground=G.tile[here];
   // running kicks up water or dust
   if(Math.hypot(p.vx,p.vy)>120&&Math.random()<dt*16){const wet=G.wet[here]>0;if(wet||ground===ROT)bit({x:p.x-p.vx*.04+rnd(-7,7),y:p.y+12,vx:-p.vx*.15+rnd(-40,40),vy:rnd(-95,-45),g:wet?320:40,c:wet?'#bfeaff':'#8a5d3c',r:wet?rnd(3,5):rnd(5,10),life:.45,max:.45})}
-  p.water=Math.min(s.waterMax,p.water+(ground===GRASS?13:5.5)*(p.rooted?1.6:1)*s.regen*dt);
+  p.water=Math.min(s.waterMax,p.water+(ground===GRASS?13:5.5)*(p.rooted?1.6:1)*(mut('monsoon')?1.35:1)*(mut('drought')?.6:1)*s.regen*dt);
   if(ground===MOLD&&p.roll<=0&&!ending){p.moldT+=dt;if(p.moldT>.35){p.moldT=0;p.hp-=5;G.hurtA=Math.max(G.hurtA||0,.6);puff(p.x,p.y,'#b98be0',3,70);sfx('sizzle')}}else p.moldT=Math.max(0,p.moldT-dt);
   if(input.fire)for(let n=0;n<3&&p.cd<=0;n++)shoot();
   // grenades and Wall-nuts grow back
@@ -504,7 +537,7 @@ function stepFoes(dt){
     if(f.sting>0){const q=Math.min(f.sting,(5+f.sting*.6)*dt);f.sting-=q;f.hp-=q;if(Math.random()<dt*7)bit({x:f.x+rnd(-f.r,f.r),y:f.y-f.r,vy:-50,c:'#9be66a',r:4,life:.4,max:.4});if(f.hp<=0){kill(f);continue}}
     if(f.burn>0){const q=Math.min(f.burn,(8+f.burn*.9)*dt);f.burn-=q;f.hp-=q;if(Math.random()<dt*12)bit({x:f.x+rnd(-f.r,f.r),y:f.y-f.r*rnd(.2,1),vy:-60,c:pickOne(['#ff8a1f','#ffd23f','#ff5a1f']),r:rnd(3,7),life:.4,max:.4});if(f.hp<=0){kill(f);continue}}
     f.chill-=dt;f.scare-=dt;if(f.frozen>0){f.frozen-=dt;continue}
-    const slow=Math.min(f.slow,f.chill>0?(king?.75:.55):1);f.ph+=dt*6*slow;
+    const slow=Math.min(f.slow,f.chill>0?(king?.75:.55):1)*(mut('monsoon')&&!king?1.15:1);f.ph+=dt*6*slow;
     // who to go for: you, a turret for crows, or a Wall-nut that is in the way
     let goal=p,near=dist(f,p),sp=D.speed*slow;
     if(D.move==='fly'){let bd=1e9;for(const t of G.turrets){const d=dist(t,f);if(d<bd){bd=d;goal=t}}
@@ -560,8 +593,8 @@ function stepKing(f,dt){
   f.cd-=dt;if(f.cd<=0){f.move=['pods','ring','summon'][f.step++%3];f.tell=.65;f.cd=mad?1.5:2.5}
   return FOES.king.speed*(mad?1.7:1)}
 // the shock ring runs across the whole farm; only a dodge roll gets you through it
-function stepWaves(dt){const p=G.p;for(const w of G.waves){w.r+=430*dt;const d=Math.hypot(p.x-w.x,p.y-w.y);
-    if(!w.hit&&w.r>d-14){w.hit=true;if(d<72)continue;if(p.roll>0){text(p.x,p.y-46,'DODGED!','#c9ff7a');sfx('tick')}else hitPlayer(20)}}
+function stepWaves(dt){const p=G.p;for(const w of G.waves){w.r+=380*dt;const d=Math.hypot(p.x-w.x,p.y-w.y);
+    if(!w.hit&&w.r>d-14){w.hit=true;if(d<72)continue;if(p.roll>0){text(p.x,p.y-46,'DODGED!','#c9ff7a');sfx('tick')}else hitPlayer(12)}}
   G.waves=G.boss?G.waves.filter(w=>w.r<1700):[]}
 function stepFx(dt){
   for(const b of G.bits){b.x+=b.vx*dt;b.y+=b.vy*dt;b.vy+=b.g*dt;b.a+=b.va*dt;b.life-=dt}G.bits=G.bits.filter(b=>b.life>0);
@@ -580,10 +613,11 @@ function newThings(){
   const out=PLANTS.filter((p,i)=>!G.own[i]).map(p=>({...p,kind:'plant'}));
   for(const g of GRENADES)if(!G.kit[g.id])out.push({...g,kind:'grenade'});for(const d of SHIELDS)if(!G.perk[d.id])out.push({...d,kind:'shield'});
   if(bare().length)for(const a of ATTACH)out.push({...a,kind:'attach'});return out}
-function offers(stage){
+const offers=stage=>fixed('cards'+G.wave+stage,()=>deal(stage));
+function deal(stage){
   if(stage==='boost'){const n=id=>G.picks.filter(x=>x===id).length;return shuffle(UPS.filter(u=>n(u.id)<MAXSTACK)).slice(0,3)}
   // the first choice always has a DPS plant, later ones usually do
-  const pool=shuffle(newThings()),out=[],i=pool.findIndex(u=>u.kind==='plant');if(i>=0&&(G.wave===1||Math.random()<.8))out.push(...pool.splice(i,1));
+  const pool=shuffle(newThings()),out=[],i=pool.findIndex(u=>u.kind==='plant');if(i>=0&&(G.wave===1||luck()<.8))out.push(...pool.splice(i,1));
   // from wave 4, one of the cards is a graft for a plant you have
   if(G.wave>=4&&G.own.filter(Boolean).length>1){const g=shuffle(GRAFTS.filter(q=>G.own[PLANTS.findIndex(p=>p.id===q.to)]&&!G.graft[q.to]))[0];if(g)out.push({...g,kind:'graft'})}
   return shuffle(out.concat(pool.slice(0,3-out.length)))}
@@ -592,10 +626,13 @@ function apply(pick){const[id,to]=pick.split('>'),i=PLANTS.findIndex(p=>p.id===i
   const g=GRAFTS.find(q=>q.id===id);
   if(to)G.att[to]=id;else if(g){G.graft[g.to]=id;const j=PLANTS.findIndex(p=>p.id===g.to);if(G.own[j])G.sel=j}else if(i>=0){G.own[i]=true;G.sel=i}else if(GRENADES.some(g=>g.id===id)){G.kit[id]={n:2,t:0};G.gsel=id}else if(SHIELDS.some(d=>d.id===id)){G.perk[id]=true;if(id==='shell')G.p.shell=40}else if(u)u.fn(G.s);else return;
   G.picks.push(pick)}
-function openPick(stage='grow'){
+// the ground after each wave, for the time-lapse at the end; past 25 pictures, the one that is missed least goes
+function snap(){const F=G.frames,q={w:G.wave,t:new Uint8Array(G.tile)};if(F.at(-1).w===q.w)F.pop();F.push(q);
+  if(F.length>25){let i=1;for(let j=2;j<F.length-1;j++)if(F[j+1].w-F[j-1].w<F[i+1].w-F[i-1].w)i=j;F.splice(i,1)}}
+function openPick(stage='grow'){if(stage==='grow'&&G.mode!=='pick')snap();
   G.offer=stage==='attach'?bare():offers(stage);if(!G.offer.length)return stage==='grow'?openPick('boost'):nextWave();
   G.mode='pick';G.stage=stage;G.pickAt=performance.now()+(stage==='grow'?450:200);input.fire=input.root=false;
-  $('pickTitle').textContent=stage==='attach'?'Attach the '+G.held.name+' to which plant?':stage==='boost'?'Now pick a boost':isBoss(G.wave)?'King Rot is down again':G.wave===LAST?'Last pick before the king':'Wave '+G.wave+' cleared';
+  $('pickTitle').textContent=stage==='attach'?'Attach the '+G.held.name+' to which plant?':stage==='boost'?'Now pick a boost':isBoss(G.wave)?'King Rot is down again':G.wave===finalWave()?'Last pick before the king':'Wave '+G.wave+' cleared';
   $('pickSub').textContent=stage==='attach'?'It works in your hands and on that plant’s turrets.':'Choose one seed packet. You can press 1, 2 or 3.';
   $('cards').replaceChildren(...G.offer.map((u,i)=>{const b=document.createElement('button');b.type='button';b.className='packet'+(stage==='attach'?' small':'');b.id='card'+(i+1);
     const art=document.createElement('span');art.className='art';art.style.setProperty('--c',u.kind?KINDS[u.kind][1]:u.c||'#8ad858');const num=document.createElement('b');num.textContent=i+1;art.append(num,icon(u.id,120));
@@ -613,20 +650,44 @@ function choose(i,now){if(G.mode!=='pick'||!G.offer[i]||!now&&performance.now()<
 /* ---------- screens ---------- */
 function show(){const m=G.mode;$('menu').hidden=m!=='menu';$('hud').hidden=m==='menu';$('banner').hidden=m!=='play';$('pick').hidden=m!=='pick';$('pause').hidden=m!=='pause';$('end').hidden=m!=='win'&&m!=='dead';$('more').hidden=m!=='win';
   document.body.classList.toggle('playing',m==='play');document.activeElement?.blur?.();
-  if(m==='menu'){const line=v=>{const b=bests[v];return b.wave?v+'D best: '+far(b.wave)+(b.time?', won in '+mmss(b.time):''):''};$('best').textContent=[line(3),line(2)].filter(Boolean).join(' · ')}
+  if(m==='menu'){const line=v=>{const b=bests[v];return b.wave?v+'D best: '+far(b.wave)+(b.time?', won in '+mmss(b.time):''):''};$('best').textContent=[line(3),line(2)].filter(Boolean).join(' · ');
+    const day=today(),b=dailyBest.day===day?' Your best today: '+far(dailyBest.wave)+', '+dailyBest.grass+'% grass.':'';$('dailyNote').textContent='Today’s farm, the same for everyone: '+MUTS.find(m=>m.id===pageOf(day)).name+'.'+b}
   V3?.mode(m)}
 const far=n=>n===LAST+1?'King Rot':'wave '+n;
-function begin(){newRun();startWave(1);show()}
+function begin(){newRun();gift();startWave(1);show()}
+function beginDaily(day=today()){newRun(day);gift();startWave(1);show()}
+// Bountiful Harvest: one more plant from the start
+function gift(){if(mut('harvest')){apply(fixed('gift',()=>pickOne(PLANTS.slice(1))).id);G.sel=0}}
 function pause(){if(G.mode==='play'){G.mode='pause';input.fire=input.root=false;keys.clear();show()}else if(G.mode==='pause'){G.mode='play';show()}}
 function keepGoing(){if(G.mode!=='win')return;G.endless=true;G.p.hp=G.s.hpMax;openPick()}
 function finish(win){
-  G.mode=win?'win':'dead';input.fire=false;const old={...best};
-  best.wave=Math.max(best.wave,G.wave);if(win&&(!best.time||G.time<best.time))best.time=G.time;
-  try{localStorage.setItem(BESTKEY[V3?3:2],JSON.stringify(best))}catch(e){}
+  G.mode=win?'win':'dead';input.fire=input.root=false;snap();lapseT=0;G.won||=win;const old={...best},plain=!G.daily&&!G.mut.size,pct=Math.round(grassLeft()*100);
+  // the Daily Farm has a best of its own, and runs with the Almanac do not count
+  if(plain){best.wave=Math.max(best.wave,G.wave);if(win&&(!best.time||G.time<best.time))best.time=G.time;
+    try{localStorage.setItem(BESTKEY[V3?3:2],JSON.stringify(best))}catch(e){}}
+  else if(G.daily){const b=dailyBest;if(b.day!==G.daily||G.wave>b.wave||G.wave===b.wave&&pct>=b.grass)dailyBest={day:G.daily,wave:G.wave,grass:pct};try{localStorage.setItem('overgrowth-daily',JSON.stringify(dailyBest))}catch(e){}}
   $('endTitle').textContent=win?'The farm is safe':'The farm is overrun';
-  $('endText').textContent=win?(old.time&&G.time>=old.time?'King Rot is compost. Again.':'King Rot is compost. That is your fastest win.')+' You can keep going: the pests keep getting stronger.':G.endless?'You held out until wave '+G.wave+'.':isBoss(G.wave)?'You made it all the way to King Rot.':'You reached wave '+G.wave+' of '+LAST+'.';
-  $('stats').replaceChildren(...[['Time',mmss(G.time)],['Pests beaten',G.kills],['Grass left',Math.round(grassLeft()*100)+'%'],['Furthest',far(best.wave)],...(best.time?[['Fastest win',mmss(best.time)]]:[])].flatMap(([a,b])=>{const t=document.createElement('dt'),d=document.createElement('dd');t.textContent=a;d.textContent=b;return[t,d]}));
+  $('endText').textContent=win?(!plain?'King Rot is compost.':old.time&&G.time>=old.time?'King Rot is compost. Again.':'King Rot is compost. That is your fastest win.')+' You can keep going: the pests keep getting stronger.':G.endless?'You held out until wave '+G.wave+'.':isBoss(G.wave)?'You made it all the way to King Rot.':'You reached wave '+G.wave+' of '+finalWave()+'.';
+  $('stats').replaceChildren(...[['Time',mmss(G.time)],['Pests beaten',G.kills],['Grass left',pct+'%'],...(plain?[['Furthest',far(best.wave)],...(best.time?[['Fastest win',mmss(best.time)]]:[])]:[...(G.daily?[['Daily Farm',G.daily]]:[]),['Almanac',pages()],...(G.daily?[['Best that day',far(dailyBest.wave)]]:[])])].flatMap(([a,b])=>{const t=document.createElement('dt'),d=document.createElement('dd');t.textContent=a;d.textContent=b;return[t,d]}));
   sfx(win?'win':'dead');show()}
+const pages=()=>MUTS.filter(m=>G.mut.has(m.id)).map(m=>m.name).join(', ');
+// a short result to paste anywhere: five squares show how much of the farm is grass, mold and rot
+function turf(){const n=[0,0,0];for(const v of G.tile)n[v]++;const q=n.map(v=>v/G.tile.length*5),k=q.map(Math.floor);for(let left=5-k[0]-k[1]-k[2];left>0;left--){let i=0;for(let j=1;j<3;j++)if(q[j]-k[j]>q[i]-k[i])i=j;k[i]++}return'🟩'.repeat(k[0])+'🟪'.repeat(k[1])+'🟫'.repeat(k[2])}
+function card(){const build=PLANTS.filter((p,i)=>G.own[i]).map(p=>(GRAFTS.find(g=>g.id===G.graft[p.id])||p).name+(G.att[p.id]?' + '+ATTACH.find(a=>a.id===G.att[p.id]).name:''));
+  return['Overgrowth, '+(G.daily?'Daily Farm '+G.daily:'regular farm')+' in '+(V3?3:2)+'D'+(G.mut.size?' ('+pages()+')':''),G.won&&G.mode==='win'?'Beat King Rot on wave '+G.wave:(G.won?'Beat King Rot and held out until wave ':'Reached wave ')+G.wave,turf()+' '+Math.round(grassLeft()*100)+'% grass','Time '+mmss(G.time)+', '+G.kills+' pests beaten','Plants: '+build.join(', ')].join('\n')}
+async function copyCard(){const s=card(),b=$('copy');let ok=true;
+  try{await navigator.clipboard.writeText(s)}catch(e){const a=document.createElement('textarea');a.value=s;a.style.cssText='position:fixed;opacity:0';document.body.append(a);a.select();try{ok=document.execCommand('copy')}catch(e){ok=false}a.remove()}
+  b.textContent=ok?'Copied':'Could not copy';clearTimeout(copyCard.t);copyCard.t=setTimeout(()=>b.textContent='Copy Result Card',1800)}
+// the time-lapse: every wave's ground in about three seconds, then a pause on the last one
+let lapseT=0;
+function lapse(dt){const F=G.frames,n=F.length-1,each=clamp(3/n,.12,.6),len=n*each,c=$('lapse').getContext('2d'),w=$('lapse').width/CX;lapseT+=dt;
+  const t=calm?len:Math.min(lapseT%(len+1.6),len),i=Math.min(n-1,t/each|0),u=t/each-i,A=F[i].t,B=F[i+1].t,look=[['#7ed04f','#74c846','#5da93a'],['#a667d8','#9a58cd','#6f379f'],['#7d5033','#72472c','#523019']];
+  // tiles turn over in scattered order between two waves
+  for(let k=0;k<A.length;k++){const x=k%CX,y=k/CX|0,q=(Math.imul(k,2654435761)>>>0)/4294967296,v=u>q*.75?B[k]:A[k],m=look[v];c.fillStyle=m[(x+y)%2];c.fillRect(x*w,y*w,w,w);if(v){c.fillStyle=m[2];c.fillRect(x*w+w*(.2+q*.4),y*w+w*.35,w*.28,w*.28)}else if(q<.16){c.fillStyle=m[2];c.fillRect(x*w+w*.4,y*w+w*.3,w*.14,w*.4)}}
+  const f=F[u>.5?i+1:i],W2=c.canvas.width,H2=c.canvas.height,s=f.w?isBoss(f.w)?'King Rot':'Wave '+f.w:'Start';let g=0;for(const v of f.t)if(!v)g++;
+  c.textBaseline='middle';c.font='26px "Lilita One","Arial Black",sans-serif';c.lineJoin='round';c.lineWidth=7;c.strokeStyle=INK;c.fillStyle='#fff';
+  for(const[m,x,a]of[[s,14,'left'],[Math.round(g/f.t.length*100)+'%',W2-14,'right']]){c.textAlign=a;c.strokeText(m,x,26);c.fillText(m,x,26)}
+  c.fillStyle=INK;c.fillRect(0,H2-9,W2,9);c.fillStyle='#ffd23f';c.fillRect(0,H2-6,W2*t/len,6)}
 let bannerT=0;
 function banner(a,b){const e=$('banner'),s=document.createElement('small');s.textContent=b;e.replaceChildren(a,s);e.classList.add('on');clearTimeout(bannerT);bannerT=setTimeout(()=>e.classList.remove('on'),2600)}
 
@@ -862,7 +923,7 @@ function hud(){
   const sh=Math.ceil(p.shell);put('hp',hp+'/'+s.hpMax+(sh?' + '+sh+' shell':''),v=>{$('hp').lastElementChild.textContent='Health '+v;$('hp').classList.toggle('shell',sh>0);$('hp').firstElementChild.style.transform=`scaleX(${clamp(hp/s.hpMax,0,1)})`});
   put('wa',wa+'/'+s.waterMax,v=>{$('water').lastElementChild.textContent='Water '+v;$('water').firstElementChild.style.transform=`scaleX(${wa/s.waterMax})`});
   put('dry',p.water<PLANTS[G.sel].cost,v=>$('water').classList.toggle('dry',v));
-  const boss=isBoss(G.wave);put('wave',boss?'Boss':'Wave '+G.wave+(G.endless?'':' of '+LAST),v=>$('wave').textContent=v);
+  const boss=isBoss(G.wave);put('wave',boss?'Boss':'Wave '+G.wave+(G.endless?'':' of '+finalWave()),v=>$('wave').textContent=v);
   const n=G.foes.length+G.queue.reduce((a,k)=>a+(FOES[k].pack||1),0);put('left',boss?'':n+' left',v=>$('left').textContent=v);
   put('bossOn',!!G.boss,v=>$('boss').hidden=!v);if(G.boss)put('boss',Math.ceil(G.boss.hp/G.boss.max*200),v=>$('boss').firstElementChild.style.transform=`scaleX(${v/200})`);
   if((G.gT=(G.gT||0)+1)%20===1)put('grass',Math.round(grassLeft()*100),v=>$('grass').textContent='Grass '+v+'%');
@@ -870,6 +931,8 @@ function hud(){
   put('att',JSON.stringify(G.att),()=>slots.forEach((e,i)=>{e.querySelector('.pin:not(.scion)')?.remove();const a=G.att[PLANTS[i].id];if(a){const q=icon(a,22);q.classList.add('pin');e.append(q)}}));
   put('graft',JSON.stringify(G.graft),()=>slots.forEach((e,i)=>{e.querySelector('.scion')?.remove();const g=GRAFTS.find(q=>q.id===G.graft[PLANTS[i].id]);if(g){const q=icon(g.from,22);q.classList.add('pin','scion');e.append(q)}}));
   put('focus',V3?Math.round(G.focus*20)+(G.tac?'!':''):'',v=>{$('focus').hidden=!v;$('focus').classList.toggle('on',v.endsWith('!'));$('focus').firstElementChild.style.transform=`scaleX(${G.focus/3})`});
+  put('mods',(G.daily?'Daily Farm: ':'')+pages(),v=>{$('mods').hidden=!v;$('mods').textContent=v});
+  put('sap',G.sapHud>0,v=>$('hp').classList.toggle('sap',v));
   put('rooted',p.rooted,v=>$('water').classList.toggle('rooted',v));
   put('gren',G.gsel,v=>swap(gren,v));put('spiky',!!G.perk.spiky,v=>swap(nuts,v?'spiky':'nut'));
   put('grenN',ready(G.gsel,GRENADES.find(g=>g.id===G.gsel)),v=>{gren.querySelector('em').textContent=v;gren.classList.toggle('wait',!G.kit[G.gsel].n)});put('nutN',ready('nut',NUT),v=>{nuts.querySelector('em').textContent=v;nuts.classList.toggle('wait',!G.kit.nut.n)});
@@ -911,7 +974,12 @@ addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('wheel',e=>{if(G.mode==='play'&&Math.abs(e.deltaY)>3&&performance.now()-(cycle.at||0)>90){cycle.at=performance.now();cycle(e.deltaY>0?1:-1)}},{passive:true});
 addEventListener('blur',()=>{keys.clear();input.root=false;if(G.mode==='play')pause()});
 addEventListener('resize',resize);
-$('play').onclick=()=>{wake();setView(null);begin()};$('again').onclick=()=>{wake();begin()};$('play3').onclick=async()=>{wake();if(await load3D())begin()};$('play3').onpointerenter=()=>load3D(true);$('resume').onclick=pause;$('pauseBtn').onclick=pause;$('mute').onclick=()=>{wake();setMute(!muted);document.activeElement.blur()};
+$('play').onclick=()=>{wake();setView(null);begin()};$('again').onclick=()=>{wake();G.daily?beginDaily(G.daily):begin()};$('copy').onclick=copyCard;
+// the Daily Farm opens in 3D, or in 2D where 3D cannot start
+$('daily').onclick=async()=>{wake();if(!await load3D())setView(null);beginDaily()};$('daily').onpointerenter=()=>load3D(true);
+$('muts').replaceChildren(...MUTS.map(m=>{const l=document.createElement('label'),i=document.createElement('input'),b=document.createElement('b'),s=document.createElement('span');i.type='checkbox';i.id='mut-'+m.id;b.textContent=m.name;s.textContent=m.desc;l.append(i,b,s);
+  i.onchange=()=>{i.checked?mods.add(m.id):mods.delete(m.id);$('pages').textContent=mods.size?mods.size+' on':''};return l}));
+$('play3').onclick=async()=>{wake();if(await load3D())begin()};$('play3').onpointerenter=()=>load3D(true);$('resume').onclick=pause;$('pauseBtn').onclick=pause;$('mute').onclick=()=>{wake();setMute(!muted);document.activeElement.blur()};
 $('more').onclick=keepGoing;$('quit').onclick=$('home').onclick=()=>{G.mode='menu';G.boss=null;$('hurt').style.opacity=0;last.hurtA=-1;show()};
 $('touch').hidden=matchMedia('(any-pointer:fine)').matches;
 
@@ -933,16 +1001,16 @@ function tactical(dt){const held=keys.has('Tab');if(!held)G.spent=false;G.tac=!!
 let then=0,lastDt=0;
 function frame(now){const dt=lastDt=Math.min(.033,(now-then)/1000||0);V3?.watch(now-then);then=now;const pace=tactical(dt);
   if(G.mode==='play'){readKeys();toWorld();let d=dt*pace;lastDt=d;if(G.hitstop>0){G.hitstop-=dt;d=0;lastDt=dt*.1}if(d)step(d);moveCam(dt);toWorld()}
-  music();draw();if(G.mode!=='menu')hud();requestAnimationFrame(frame)}
+  if(G.mode==='win'||G.mode==='dead')lapse(dt);music();draw();if(G.mode!=='menu')hud();requestAnimationFrame(frame)}
 async function boot(d){
   newRun();G.mode='menu';resize();setMute(muted);
-  if(d&&d.wave){if(d.view===3)await load3D();newRun();for(const id of d.picks)apply(id);G.p.hp=Math.min(d.hp,G.s.hpMax);G.time=d.time;G.kills=d.kills;G.endless=!!d.endless;startWave(d.wave);G.mode='pause'}
+  if(d&&d.wave){if(d.view===3)await load3D();newRun(d.daily||null,d.pages||[]);for(const id of d.picks)apply(id);G.p.hp=Math.min(d.hp,G.s.hpMax);G.time=d.time;G.kills=d.kills;G.endless=!!d.endless;startWave(d.wave);G.mode='pause'}
   show();requestAnimationFrame(frame)}
 // if this page is updated while someone plays, they restart the same wave
 const hot=window.claude?.hot;
-hot?.snapshot?.(()=>['play','pick','pause'].includes(G.mode)?{view:V3?3:2,wave:G.mode==='pick'?G.wave+1:G.wave,endless:G.endless,picks:G.picks,hp:Math.max(40,G.p.hp),time:G.time,kills:G.kills}:{});
+hot?.snapshot?.(()=>['play','pick','pause'].includes(G.mode)?{view:V3?3:2,wave:G.mode==='pick'?G.wave+1:G.wave,endless:G.endless,daily:G.daily,pages:[...G.mut],picks:G.picks,hp:Math.max(40,G.p.hp),time:G.time,kills:G.kills}:{});
 if(hot?.ready)hot.ready(boot);else boot(hot?.data);
-window.overgrowth={G,GRAFTS,linkRoots,tactical,keys,input,step,begin,startWave,choose,apply,select,plantTurret,throwGrenade,cycleGrenade,placeNuts,roll,spawn,show,draw,hud,infect,at,grassLeft,moveCam,cam,icon,newThings,keepGoing,isBoss,PLANTS,ATTACH,GRENADES,SHIELDS,FOES,TIERS,WAVES,UPS,FOE_COL,W,H,CX,CY,cv,mouse,calm,plantSpot,pause,setView,load3D,get V3(){return V3}}; // for view3d.js and testing
+window.overgrowth={G,GRAFTS,MUTS,mods,beginDaily,pageOf,card,turf,offers,linkRoots,tactical,keys,input,step,begin,startWave,choose,apply,select,plantTurret,throwGrenade,cycleGrenade,placeNuts,roll,spawn,show,draw,hud,infect,at,grassLeft,moveCam,cam,icon,newThings,keepGoing,isBoss,PLANTS,ATTACH,GRENADES,SHIELDS,FOES,TIERS,WAVES,UPS,FOE_COL,W,H,CX,CY,cv,mouse,calm,plantSpot,pause,setView,load3D,get V3(){return V3}}; // for view3d.js and testing
 }
 </script>
 </body>

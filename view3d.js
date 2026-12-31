@@ -48,7 +48,7 @@ function makeSky(size,disc){const k=new Sky(),u=k.material.uniforms;k.scale.setS
       float w=(sin(a*3.+r*9.-time*.5)*.5+.5)*(sin(a*5.-r*13.+time*.3)*.5+.5);vec3 s=mix(vec3(.045,.012,.1),vec3(.3,.05,.46),w*smoothstep(1.9,.12,r)*.8);s+=vec3(1.7,.62,2.2)*exp(-max(0.,r-.12)*13.);s*=smoothstep(.112,.122,r);return mix(c,s,eclipse);}
     void main() {`).replace('vec4( texColor, 1.0 )','vec4( dark( texColor, direction ), 1.0 )')
     .replace('cloudColor *= max( dayFactor, 0.03 );','cloudColor = mix( vec3( dot( cloudColor, vec3( 0.333 ) ) ), cloudColor, 0.35 ) * vec3( 1.5, 1.38, 1.22 );');paintSky(k);return k} // warm white clouds; blue light made them lavender, too close to the mold
-function paintSky(k){const u=k.material.uniforms;u.sunPosition.value.copy(sunDir);u.turbidity.value=day.turbidity;u.rayleigh.value=day.rayleigh;u.cloudCoverage.value=day.cover;u.cloudDensity.value=day.dense;u.gain.value.set(...day.sky)}
+function paintSky(k){const u=k.material.uniforms;u.sunPosition.value.copy(sunDir);u.turbidity.value=day.turbidity;u.rayleigh.value=day.rayleigh;const pour=clamp((G.rain-.6)/.4,0,1);u.cloudCoverage.value=lerp(day.cover,1,pour);u.cloudDensity.value=day.dense+pour*.4;u.gain.value.set(...day.sky)}
 const sky=makeSky(100,1);sky.renderOrder=9;scene.add(sky); // drawn after the solid things, so hidden sky costs nothing
 // The light that comes from the sky: the sky without its sun disc, baked into a blurred picture that every material reads. It is baked again as the day changes.
 const fogTo=col('#fff'),rebakeEnv=(()=>{const e=new THREE.Scene(),s=makeSky(100,0),g=new THREE.Mesh(new THREE.CircleGeometry(48,32).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial()),pm=new THREE.PMREMGenerator(gl);g.position.y=-2;e.add(s,g);let old=null;
@@ -576,7 +576,7 @@ let mode3='',time=0,slow=0,count=0,quality=0;
 // the day moves on: when G.mood changes, everything slides from the light of now to the new one in six seconds
 let from=copyDay(day),mood=0,dayT=1,baked=1,wet=0,ecl=0,eclBaked=0;
 function daylight(dt){
-  if(mood!==G.mood){mood=G.mood;from=copyDay(day);dayT=dt<=0||view.snap?1:0;baked=0}view.snap=false; // a new run starts in its own light at once
+  if(mood!==G.mood||view.snap){mood=G.mood;from=copyDay(day);dayT=dt<=0||view.snap?1:0;baked=0}view.snap=false; // a new run starts in its own light at once
   dayT=Math.min(1,dayT+dt/6);const u=dayT*dayT*(3-2*dayT),to=DAYS[mood];if(baked<1||dayT<1)for(const k in day){if(Array.isArray(to[k]))for(let i=0;i<3;i++)day[k][i]=lerp(from[k][i],to[k][i],u);else day[k]=lerp(from[k],to[k],u)}
   const L=LEVELS[quality],e=1-Math.exp(-dt*.8);wet=dt<=0?G.rain:lerp(wet,G.rain,e);
   if(baked<1){setSun();paintSky(sky);const step=L.air?.34:.55;if(dayT>=1||dayT-baked>=step&&dayT<.95){baked=dayT;rebakeEnv()}}

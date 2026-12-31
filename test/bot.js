@@ -16,6 +16,8 @@ window.bot=(skill,endless)=>{
       for(let a=0;a<8;a++){const c=Math.cos(a*.785),s=Math.sin(a*.785);if(G.tile[o.at(p.x+c*45,p.y+s*45)]===1){ax-=c*.5;ay-=s*.5}}
       mx=ax;my=ay;const l=H(ax,ay);I.x=l>.25?ax/l:0;I.y=l>.25?ay/l:0;
       const danger=G.foes.some(f=>f.born<=0&&H(f.x-p.x,f.y-p.y)<f.r+48)||G.balls.some(b=>H(b.x-p.x,b.y-p.y)<60);if(danger&&Math.random()<.25+.6*skill)o.roll()}
+    // King Rot's shock ring: it notices some of them, and rolls when they are close
+    for(const w of G.waves){w.seen??=Math.random()<.35+.6*skill;const gap=H(p.x-w.x,p.y-w.y)-w.r;if(w.seen&&gap>10&&gap<75)o.roll()}
     let t=null,td=620;for(const f of G.foes)if(f.born<=0&&!f.under){const d=H(f.x-p.x,f.y-p.y)-f.r;if(d<td){td=d;t=f}}
     I.fire=!!t;if(t){const a=Math.atan2(t.y+t.vy*td/900-p.y,t.x+t.vx*td/900-p.x)+wob,d=H(t.x-p.x,t.y-p.y);I.ax=p.x+Math.cos(a)*d;I.ay=p.y+Math.sin(a)*d;
       const near=G.foes.filter(f=>H(f.x-t.x,f.y-t.y)<100).length;const big=t.max>150,w=p.water,has=id=>G.own[o.PLANTS.findIndex(q=>q.id===id)];let s='pea';
@@ -24,6 +26,7 @@ window.bot=(skill,endless)=>{
       if(G.kit[G.gsel].n<1)o.cycleGrenade();if(G.kit[G.gsel].n>0&&td>120&&(near>3||t.max>400)&&Math.random()<.004+.03*Math.max(0,skill+.4))o.throwGrenade();
       if(G.kit.nut.n&&td<130&&G.foes.length>5&&Math.random()<.004+.03*Math.max(0,skill+.4))o.placeNuts()}
     if(tr<=0&&G.turrets.length<3&&p.water>62){tr=5-2*skill;const op=G.own.map((v,i)=>v&&i<6?i:-1).filter(i=>i>=0),b=G.sel,q=[I.ax,I.ay];o.select(op[Math.random()*op.length|0]);const a=Math.random()*6.28;I.ax=p.x+Math.cos(a)*90;I.ay=p.y+Math.sin(a)*90;o.plantTurret();o.select(b);[I.ax,I.ay]=q}
+    if(p.water<o.PLANTS[G.sel].cost)I.fire=false; // it lets go when it runs dry, so it does not spend its health on shots
     o.step(1/60)}
   Object.assign(I,{x:0,y:0,fire:false});return{win:G.mode==='win',wave:G.wave,time:Math.round(G.time),grass:Math.round(o.grassLeft()*100),hp:log,boss:G.boss?Math.round(G.boss.hp/G.boss.max*100):null}};
 window.bots=(skill,n)=>{const r=[];for(let i=0;i<n;i++)r.push(window.bot(skill));const c={};r.forEach(x=>{const k=x.win?'win':x.wave>8?'boss':'w'+x.wave;c[k]=(c[k]||0)+1});const w=r.filter(x=>x.win);

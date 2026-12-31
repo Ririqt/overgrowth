@@ -1,6 +1,6 @@
 // Rule checks. See "Changing the game" in the README for how to run them.
 window.rules=()=>{
-  const o=window.overgrowth,G=o.G,I=o.input,out=[];
+  const o=window.overgrowth,G=o.G,I=o.input,out=[],keep=['overgrowth-best','overgrowth-best-3d','overgrowth-daily'].map(k=>[k,localStorage.getItem(k)]); // the checks leave your saved bests alone
   const ok=(n,c,x='')=>out.push((c?'ok   ':'FAIL ')+n+(x===''?'':' ('+x+')'));
   const fresh=(...ids)=>{o.begin();G.queue=['aphid'];G.spawnT=1e9;Object.assign(I,{x:0,y:0,fire:false});ids.forEach(i=>o.apply(i));G.p.water=G.s.waterMax;return G.p};
   const run=(s,f)=>{for(let i=0;i<s*60&&G.mode==='play';i++){G.spawnT=1e9;f&&f(i);o.step(1/60)}};
@@ -75,10 +75,26 @@ window.rules=()=>{
   p=fresh('cactus');p.water=0;I.root=true;I.x=1;run(1);const rw=p.water,rx=p.x;p.hp=100;foe('cap',15,0);run(.1);const rh=100-p.hp;I.root=false;p=fresh('cactus');p.water=0;I.x=0;run(1);const nw=p.water;foe('cap',15,0);run(.1);ok('Root Down: no moving, more water, less damage',rx===1000&&rw>nw*1.5&&rh>0&&rh<100-p.hp,rw.toFixed(1)+' water against '+nw.toFixed(1));
   p=fresh();I.root=true;run(.1);const held=p.rooted;I.x=1;o.roll();run(.4);ok('a dodge roll pulls you out of the ground',held&&!p.rooted&&p.x>1050);I.x=0;I.root=false;
   p=fresh('chili');G.tile.fill(2);G.s.regen=0;p.water=0;aim(200,0);I.fire=true;o.step(1/60);const none=G.lobs.length;run(.6);ok('with no water, holding fire spends health instead',none===0&&G.lobs.length+G.zones.length>0&&p.hp<=100-12&&p.hp>60,Math.round(p.hp)+' health left');p.hp=19;const lh=p.hp;run(1.5);I.fire=false;ok('but never your last 20 health',p.hp>=lh);
+  p=fresh('corn');G.tile.fill(0);p.water=20;aim(200,0);I.fire=true;run(8);I.fire=false;ok('holding fire on grass with a plant that refills in time costs no health',p.hp===100,Math.round(p.hp)+' health left');
   p=fresh('corn');G.mode='pick';const cards=n=>{G.wave=n;let c=0;for(let i=0;i<40;i++){G.queue=[];G.foes=[];G.mode='play';for(let k=0;k<120&&G.mode==='play';k++)o.step(1/60);if(G.stage==='grow'&&G.offer.length===3&&G.offer.filter(u=>u.kind==='graft').length===1)c++}return c};ok('one card is a graft from wave 4 on',cards(3)===0&&cards(4)===40);
   for(const[id,to]of[['popcorn','corn'],['thornpea','pea']]){const up=dps(to,id)/d[to];ok(id+' graft does more damage',up>1.2&&up<1.8,'x'+up.toFixed(2))}
   p=fresh('melon','cryo');f=foe('cap',250,0);aim(250,0);I.fire=true;o.step(1/60);I.fire=false;run(.7);ok('cryo graft chills what it splashes',f.chill>0);
   const far=(...x)=>{p=fresh('vine',...x);p.hp=50;f=still('cap',195,0);aim(195,0);I.fire=true;o.step(1/60);I.fire=false;return[f.max-f.hp,p.hp]},wv=far(),sv=far('solar');ok('solar graft reaches further and heals',wv[0]===0&&sv[0]>0&&sv[1]>50);
+  // Daily Farm, Almanac, time-lapse and result card
+  const daily=d=>{o.beginDaily(d);const out=[[...G.mut][0],G.queue.join()];p=G.p;G.queue=G.queue.slice(0,4);G.spawnT=0;const at0=[];for(let i=0;i<500;i++){p.inv=9;p.x=1000;p.y=700;const n=G.foes.length;o.step(1/60);if(G.foes.length>n)at0.push(...G.foes.slice(n).map(f=>f.k+f.tier+Math.round(f.x)+','+Math.round(f.y)))}out.push(at0.join());G.wave=1;out.push(o.offers('grow').map(u=>u.id).join(),o.offers('boost').map(u=>u.id).join());return out.join('|')};
+  const day1=daily('2027-03-04');for(let i=0;i<7;i++)Math.random();const day2=daily('2027-03-04'),day3=daily('2027-03-05');ok('the Daily Farm is the same for everyone on one day, and different the next',day1===day2&&day1!==day3);
+  {const set=new Set();for(let i=1;i<29;i++)set.add(o.pageOf('2027-02-'+String(i).padStart(2,'0')));ok('all four Almanac pages come up',set.size===4)}
+  o.begin();const q1=G.queue.join();let varied=false;for(let i=0;i<9;i++){o.begin();o.startWave(4);varied||=G.queue.join()!==q1}ok('a normal run has no date and no changes',G.daily===null&&G.mut.size===0&&varied);
+  const withPage=(id,fn)=>{o.mods.clear();if(id)o.mods.add(id);const v=fn();o.mods.clear();return v};
+  const refill=()=>{p=fresh();p.water=0;run(1);return p.water},w1=withPage('',refill),w2=withPage('monsoon',refill),w3=withPage('drought',refill);ok('Monsoon refills water 35% faster and Drought 40% slower',Math.abs(w2/w1-1.35)<.02&&Math.abs(w3/w1-.6)<.02,[w1,w2,w3].map(v=>v.toFixed(1)).join(', '));
+  const pace=()=>{p=fresh();f=foe('cap',400,0);const x=f.x;run(1);return x-f.x},v1=withPage('',pace),v2=withPage('monsoon',pace);ok('Monsoon rains all day and pests are faster',withPage('monsoon',()=>[1,7,9].every(n=>{o.begin();o.startWave(n);return G.rain===1}))&&v2>v1*1.08,v1.toFixed(0)+' to '+v2.toFixed(0));
+  const drops=()=>{p=fresh();for(let i=0;i<10;i++){f=foe('cap',500,i*10);f.hp=1;G.lobs.push({k:'cherry',x0:p.x,y0:p.y,x1:f.x,y1:f.y,x:f.x,y:f.y,t:.99,T:.5,r:90,d:99})}run(.2);return G.seeds.length};ok('Drought doubles the seeds',withPage('drought',drops)===2*withPage('',drops));
+  ok('Bountiful Harvest: an extra plant, 4 turrets, tougher pests',withPage('harvest',()=>{o.begin();if(G.own.filter(Boolean).length!==2)return false;const base=o.spawn('cap',100,100).max;G.mut.clear();const plain=o.spawn('cap',100,100).max;G.mut.add('harvest');G.p.water=999;for(let i=0;i<5;i++){G.p.water=99;G.sel=0;aim(-150+i*75,-90);o.plantTurret()}return Math.abs(base/plain-1.35)<.01&&G.turrets.length===4}));
+  ok('Overgrown Chaos: the king comes every 6 waves',withPage('chaos',()=>{o.begin();const a=[1,5,6,9,12].map(n=>+o.isBoss(n)).join('');o.startWave(6);return a==='00101'&&G.boss&&G.boss.max<o.FOES.king.hp}));
+  p=fresh();for(let n=1;n<=60;n++){G.wave=n;G.mode='play';G.queue=[];G.foes=[];G.stage='';G.clearT=9;if(!o.isBoss(n)){o.step(1/60)}}ok('the time-lapse keeps at most 25 pictures, from start to end',G.frames.length===25&&G.frames[0].w===0&&G.frames.at(-1).w>=59&&G.frames.every((q,i)=>!i||q.w>G.frames[i-1].w));
+  p=fresh();o.apply('corn');o.apply('chili');o.apply('popcorn');o.apply('coffee>corn');G.tile.fill(0);G.tile.fill(1,0,350);G.tile.fill(2,350,700);p.hp=0;o.step(1/60);const crd=o.card();ok('the result card says what happened',crd.includes('🟩🟩🟩🟪🟫')&&crd.includes('60% grass')&&crd.includes('Incendiary Popcorn + Coffee Bean')&&!document.getElementById('end').hidden,crd.replace(/\n/g,' / '));
+  {const b=localStorage.getItem('overgrowth-best');withPage('monsoon',()=>{o.begin();G.wave=50;G.p.hp=0;o.step(1/60)});ok('runs with the Almanac do not count for your best',localStorage.getItem('overgrowth-best')===b)}
+  o.beginDaily('2027-03-04');G.wave=3;G.p.hp=0;o.step(1/60);ok('the Daily Farm keeps its own best',JSON.parse(localStorage.getItem('overgrowth-daily')).wave===3);o.begin();ok('a new run starts with a clean result',G.won===false&&G.frames.length===1);
   // weather
   ok('the light changes with the waves',[1,2,3,5,6,8,9,10,12,18].map(n=>{o.startWave(n);return G.mood}).join('')==='0011223013'&&(o.startWave(4),G.rain>0)&&(o.startWave(2),G.rain===0));
   p=fresh();o.startWave(4);G.queue=['aphid'];run(4);ok('rain leaves puddles',G.wet.filter(v=>v>0).length>20);
@@ -95,4 +111,4 @@ window.rules=()=>{
   o.keepGoing();for(let i=0;i<3&&G.mode==='pick';i++)o.choose(0,true);ok('you can keep going to wave 10',G.mode==='play'&&G.wave===10&&G.endless&&G.queue.length>50,G.queue.length+' groups');
   o.startWave(18);const k18=G.boss.max;beat();ok('King Rot returns stronger on wave 18',k18>o.FOES.king.hp&&G.mode==='pick',Math.round(k18)+' health');
   p=fresh();p.hp=0;o.step(1/60);ok('no health ends the run',G.mode==='dead');
-  I.fire=false;I.x=0;return out};
+  I.fire=false;I.x=0;for(const[k,x]of keep)x===null?localStorage.removeItem(k):localStorage.setItem(k,x);return out};
