@@ -37,7 +37,7 @@ const DAYS=[
   {el:46,az:165,sun:rgb('#dce8f2'),power:2.7,fill:.3,dome:rgb('#cfe2f2'),env:.55,ground:.6,turbidity:7,rayleigh:1.2,cover:.78,dense:.9,sky:[.2,.225,.25],night:.1,dew:.72,wind:2.1,near:24,far:112,shafts:.06,cool:[.88,1,1.08],warm:[.98,1.01,1.02],sat:.92,lift:1.1,edge:.28},
   {el:16,az:215,sun:rgb('#ffab5c'),power:4.8,fill:.22,dome:rgb('#ffd9b8'),env:.55,ground:.7,turbidity:5,rayleigh:1.9,cover:.5,dense:.4,sky:[.46,.36,.32],night:.2,dew:.5,wind:1,near:36,far:140,shafts:.45,cool:[.95,.97,1.1],warm:[1.09,1.0,.87],sat:1.04,lift:1.12,edge:.28},
   {el:22,az:238,sun:rgb('#cdd0ff'),power:2.7,fill:.55,dome:rgb('#b4c0ff'),env:.95,ground:.45,turbidity:3,rayleigh:1.5,cover:.55,dense:.6,sky:[.085,.042,.15],night:1,dew:.5,wind:1.3,near:30,far:125,shafts:.32,cool:[.95,.92,1.14],warm:[1.05,.98,1.02],sat:1.2,lift:1.22,edge:.34}];
-const copyDay=d=>Object.fromEntries(Object.entries(d).map(([k,v])=>[k,Array.isArray(v)?[...v]:v])),day=copyDay(DAYS[0]);
+const VIOLET=col('#b24dff'),copyDay=d=>Object.fromEntries(Object.entries(d).map(([k,v])=>[k,Array.isArray(v)?[...v]:v])),day=copyDay(DAYS[0]);
 const setSun=()=>{const a=day.el*Math.PI/180,b=day.az*Math.PI/180;sunDir.set(Math.cos(b)*Math.cos(a),Math.sin(a),Math.sin(b)*Math.cos(a))};setSun();
 // the real sky and the one baked into the light need their own materials, because only one of them shows the sun disc
 function makeSky(size,disc){const k=new Sky(),u=k.material.uniforms;k.scale.setScalar(size);
@@ -45,7 +45,7 @@ function makeSky(size,disc){const k=new Sky(),u=k.material.uniforms;k.scale.setS
   u.gain={value:V()};u.eclipse={value:0};k.material.fragmentShader=k.material.fragmentShader.replace('void main() {',`uniform vec3 gain;uniform float eclipse;
     // King Rot's eclipse: a black sun with a glowing rim, and spores that swirl around it
     vec3 dark(vec3 c,vec3 d){c*=gain;if(eclipse<=0.)return c;vec3 X=normalize(cross(vSunDirection,vec3(0.,1.,0.))),Y=cross(X,vSunDirection);float r=acos(clamp(dot(d,vSunDirection),-1.,1.)),a=atan(dot(d,Y),dot(d,X));
-      float w=(sin(a*3.+r*9.-time*.5)*.5+.5)*(sin(a*5.-r*13.+time*.3)*.5+.5);vec3 s=mix(vec3(.045,.012,.1),vec3(.42,.08,.62),w*smoothstep(1.9,.12,r)*.8);s+=vec3(1.7,.62,2.2)*exp(-max(0.,r-.12)*13.);s*=smoothstep(.112,.122,r);return mix(c,s,eclipse);}
+      float w=(sin(a*3.+r*9.-time*.5)*.5+.5)*(sin(a*5.-r*13.+time*.3)*.5+.5);vec3 s=mix(vec3(.045,.012,.1),vec3(.3,.05,.46),w*smoothstep(1.9,.12,r)*.8);s+=vec3(1.7,.62,2.2)*exp(-max(0.,r-.12)*13.);s*=smoothstep(.112,.122,r);return mix(c,s,eclipse);}
     void main() {`).replace('vec4( texColor, 1.0 )','vec4( dark( texColor, direction ), 1.0 )')
     .replace('cloudColor *= max( dayFactor, 0.03 );','cloudColor = mix( vec3( dot( cloudColor, vec3( 0.333 ) ) ), cloudColor, 0.35 ) * vec3( 1.5, 1.38, 1.22 );');paintSky(k);return k} // warm white clouds; blue light made them lavender, too close to the mold
 function paintSky(k){const u=k.material.uniforms;u.sunPosition.value.copy(sunDir);u.turbidity.value=day.turbidity;u.rayleigh.value=day.rayleigh;u.cloudCoverage.value=day.cover;u.cloudDensity.value=day.dense;u.gain.value.set(...day.sky)}
@@ -299,7 +299,7 @@ const CLOVER=(()=>{const b=new Build();b.tag(.5);for(let i=0;i<5;i++){const a=i*
 const FRUIT=(()=>{const b=new Build(),CAP=new THREE.SphereGeometry(1,8,4),DOT=new THREE.SphereGeometry(1,4,2);for(let i=0;i<5;i++){const a=i*2.4,r=i?.09+.05*(i%2):0,y=[.46,.3,.36,.22,.27][i],x=Math.cos(a)*r,z=Math.sin(a)*r,w=[.115,.08,.09,.07,.075][i];b.tube(['#f0dcff','#8a5fb0'],[[x*.5,-.02,z*.5],[x*.8,y*.5,z],[x,y,z]],u=>.034-.012*u,2,5);b.add(CAP,['#e59bff','#7d3fb0'],[x,y,z],[w,w*.62,w]);b.add(DOT,'#ffd9ff',[x+w*.35,y+w*.42,z],w*.24);b.add(DOT,'#ffd9ff',[x-w*.3,y+w*.5,z+w*.2],w*.18)}for(let i=0;i<4;i++){const a=i*1.7+.6;b.add(DOT,['#b27ad8','#5b3488'],[Math.cos(a)*.17,.05,Math.sin(a)*.17],[.11,.07,.11])}return b.done()})();
 const soft=x=>{const m=plain({transparent:true,depthWrite:false,...x});m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>','diffuseColor.a*=pow(saturate(dot(normalize(vNormal),geometryViewDir)),1.7);\n#include <opaque_fragment>')};return m};
 const sw={blob:swarm(LOW,paint({kind:'velvet',vertexColors:false,roughness:.45,sss:.4,tint:'#e79aff'}),520),bit:swarm(LOW,plain(),420),leaf:swarm(LEAF,plain({side:THREE.DoubleSide}),420),pea:swarm(LOW,paint({kind:'none',vertexColors:false,roughness:.25,sss:.55,emissive:'#4d7a14',emissiveIntensity:.5}),160),needle:swarm(CONE,plain({emissive:'#5a7a4a'}),160),ball:swarm(BALL,glow({heat:2.2}),120),halo:swarm(BALL,glow({transparent:true,opacity:.3,depthWrite:false}),160),
-  fire:swarm(FLAME,glow({vertexColors:true,heat:2.6}),260),smoke:swarm(BALL,soft({opacity:.5}),160),fume:swarm(BALL,soft({opacity:.62}),150),petal:swarm(FLOWER,plain({vertexColors:true,side:THREE.DoubleSide}),1300),clover:swarm(CLOVER,plain({vertexColors:true,side:THREE.DoubleSide}),520),clod:swarm(lumpy(6,4,.2,2.6,2),paint({kind:'pebble',vertexColors:false,roughness:.95,sss:0,see:false}),620),fruit:swarm(FRUIT,paint({kind:'spore',roughness:.42,sss:.5,tint:'#ff9af0',move:'transformed*=1.+.07*sin(uT*2.6+vPhase)*smoothstep(0.,.3,position.y);transformed.x+=sin(uT*1.4+vPhase)*.05*position.y;'}),190),star:swarm(LOW,glow({heat:1.8}),60)};
+  fire:swarm(FLAME,glow({vertexColors:true,heat:2.6}),260),smoke:swarm(BALL,soft({opacity:.5}),160),fume:swarm(BALL,soft({opacity:.62}),150),petal:swarm(FLOWER,plain({vertexColors:true,side:THREE.DoubleSide}),1300),clover:swarm(CLOVER,plain({vertexColors:true,side:THREE.DoubleSide}),520),clod:swarm(lumpy(6,4,.2,2.6,2),paint({kind:'pebble',vertexColors:false,roughness:.95,sss:0,see:false}),620),fruit:swarm(FRUIT,paint({kind:'spore',roughness:.42,sss:.5,tint:'#ff9af0',move:'transformed*=1.+.07*sin(uT*2.6+vPhase)*smoothstep(0.,.3,position.y);transformed.x+=sin(uT*1.4+vPhase)*.05*position.y;'}),190),star:swarm(LOW,glow({heat:1.8}),60),root:swarm(new THREE.CylinderGeometry(1,1,1,5,1),paint({kind:'bark',vertexColors:false,roughness:.7,sss:0,see:false,emissive:'#1fae5a',emissiveIntensity:.5}),260),pulse:swarm(LOW,glow({heat:2.2}),60)};
 const SLOW=['petal','clover','clod']; // these only change when the ground does
 const clovers=[];for(let i=0;i<44;i++){const x=rnd(60,W-60),y=rnd(60,H-60);for(let k=0;k<11;k++)clovers.push([x+rnd(-44,44),y+rnd(-44,44),rnd(.9,1.7),rnd(TAU)])}
 let lots=1,flowerT=0;const scatter=k=>{lots=k;pebbles.count=pebbles.max*k|0;flowerT=0};
@@ -331,14 +331,21 @@ const HEADS={
     for(let i=0;i<5;i++)b.leaf(PEEL,[.1,.24,0],.32,.2,[0,i/5*TAU,-.2]);b.tube(STEM,[[.1,.24,0],[.1,.4,0],[.02,.52,0]],u=>.05-.015*u,6,7)}};
 const PINS={coffee(b){b.ball(['#9a5f36','#5e351a'],[0,0,0],[.15,.11,.11]);b.tube('#3a1d0c',[[-.14,.05,.01],[-.05,.112,-.02],[.05,.112,.02],[.14,.05,0]],.014,8,5);b.low('#ffffff',[.05,.1,.05],.018)},mint(b){for(let i=0;i<5;i++)b.leaf(['#d8fbff','#5cc9e8'],[0,0,0],.24,.15,[0,i/5*TAU,.45]);b.low('#ffffff',[0,.04,0],.05)},
   nettle(b){b.leaf(['#9be66a','#3f8f34'],[-.12,0,0],.34,.24,[0,0,.2]);for(let i=0;i<8;i++)b.add(CONE,'#fff3cf',[-.05+i%4*.07,.06,(i<4?-1:1)*.09],[.012,.09,.012],[(i<4?-1:1)*.9,0,0])},honey(b){b.add(CONE,['#ffb52e','#ffe89a'],[0,0,0],[.13,.24,.13],[0,0,-Math.PI/2-.4]);for(let i=0;i<5;i++){const a=i/5*TAU;b.low('#fff0a8',[.13,.05+Math.cos(a)*.1,Math.sin(a)*.1],[.03,.06,.05],[a,0,0])}}};
-// a plant's head with its attachment and muzzle flash
+// what a graft adds to the head it grows on: embers, golden petals, ice or thorns
+const ICY=paint({kind:'wax',roughness:.12,sss:.6,tint:'#bff2ff',emissive:'#2f9fd4',emissiveIntensity:.35}),EMBER=paint({kind:'wax',roughness:.4,sss:.3,tint:'#ffb060',emissive:'#ff4a12',emissiveIntensity:.8});
+const SCIONS={
+  popcorn:[EMBER,b=>{for(let i=0;i<13;i++){const x=-.24+(i%5)*.13,a=i*2.4,r=.27*Math.sqrt(Math.max(.1,1-((x-.02)/.48)**2));b.low(['#ffd23f','#ff6a1f'],[x,Math.cos(a)*r,Math.sin(a)*r],[.055,.05,.055])}for(let i=0;i<5;i++)b.add(FLAME,['#ffe066','#ff5a1f'],[-.2+i*.1,.24+.05*Math.sin(i*2),(i%2-.5)*.14],[.1,.24,.1],[0,0,.35])}],
+  solar:[madeOf('head-sun'),b=>{for(let i=0;i<11;i++){const a=i/11*TAU;b.leaf(['#ffe066','#f5a11f'],[.34,Math.cos(a)*.1,Math.sin(a)*.1],.34,.17,new THREE.Quaternion().setFromAxisAngle(V(1,0,0),a).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0,0,1.05))))}b.ball(['#8a5a2a','#5b3414'],[.36,0,0],[.07,.12,.12])}],
+  cryo:[ICY,b=>{for(let i=0;i<12;i++){const a=i*2.4,y=-.2+i%4*.18,r=.3,n=V(-.25+.1*(i%3),Math.cos(a),Math.sin(a)).normalize();b.add(new THREE.ConeGeometry(1,1,5),['#ffffff','#7fdcff'],[n.x*r-.05,n.y*r,n.z*r],[.06,.2+.1*(i%3),.06],new THREE.Quaternion().setFromUnitVectors(UP,n))}}],
+  thornpea:[madeOf('head-cactus'),b=>{for(let i=0;i<20;i++){const a=i*2.4,x=-.2+(i%4)*.11,r=.32*Math.sqrt(Math.max(.1,1-(x/.34)**2)),n=V(x*1.2,Math.cos(a),Math.sin(a)).normalize();if(x>.05&&Math.cos(a)>.2)continue;b.add(CONE,['#fff3cf','#8fd651'],[x,Math.cos(a)*r*1.1,Math.sin(a)*r*1.1],[.022,.17,.022],new THREE.Quaternion().setFromUnitVectors(UP,n))}for(let i=0;i<6;i++){const a=i/6*TAU;b.low('#ff6fa8',[-.16+Math.cos(a)*.08,.35,Math.sin(a)*.08],[.07,.04,.055])}b.low('#ffd23f',[-.16,.37,0],.05)}]};
+// a plant's head with its attachment, its graft and its muzzle flash
 function plantHead(id){
-  const head=group([0,0,0],part('head-'+id,HEADS[id])),pin=group([-.1,.34,.42]);head.add(pin);const muzzle=new THREE.Mesh(BALL,glow({color:'#fff7b0',transparent:true,heat:2.6}));muzzle.userData.own=true;muzzle.position.set(.62,0,0);head.add(muzzle);let att='';
-  return{head,pinned(a){if(a!==att){att=a;pin.clear();if(a)pin.add(part('pin-'+a,PINS[a]))}},
+  const head=group([0,0,0],part('head-'+id,HEADS[id])),pin=group([-.1,.34,.42]);head.add(pin);const muzzle=new THREE.Mesh(BALL,glow({color:'#fff7b0',transparent:true,heat:2.6}));muzzle.userData.own=true;muzzle.position.set(.62,0,0);head.add(muzzle);let att='',gr='',scion=null;
+  return{head,grafted(g){if(g!==gr){gr=g;if(scion)head.remove(scion);scion=g?part('scion-'+g,SCIONS[g][1],[0,0,0],SCIONS[g][0]):null;if(scion){scion.userData.own=true;head.add(scion)}}},pinned(a){if(a!==att){att=a;pin.clear();if(a)pin.add(part('pin-'+a,PINS[a]))}},
     tick(t,kick){pin.position.y=.34+Math.sin(t*3)*.03;pin.rotation.y=t*1.4;muzzle.scale.setScalar(.001+(id==='vine'?0:kick**2*.17));if(id==='corn'&&kick>.05)head.children[0].rotation.x+=.5}}}
 function plantModel(id){
   const q=plantHead(id),head=q.head,root=group([0,0,0],head,part('mound',b=>{b.ball(['#8d5f3c','#5b3a22'],[0,0,0],[.5,.2,.5]);for(let i=0;i<9;i++){const a=i*2.4;b.low('#6e482b',[Math.cos(a)*.42,.05,Math.sin(a)*.42],[.1,.07,.09])}b.tube(STEM,[[0,.05,0],[-.09,.4,0],[-.02,.72,0],[0,.9,0]],u=>.095-.025*u,9,9);for(let i=0;i<4;i++)b.leaf(PEEL,[0,.17,0],.62,.36,[0,i/4*TAU+.6,.42])}));
-  return{root,pinned:q.pinned,tick(t,kick){head.position.set(-kick*.13,.98+Math.sin(t*2.4)*.018,0);head.rotation.z=kick*.12;head.scale.set(1-kick*.1,1+kick*.07,1+kick*.07);q.tick(t,kick)}}}
+  return{root,pinned:q.pinned,grafted:q.grafted,tick(t,kick){head.position.set(-kick*.13,.98+Math.sin(t*2.4)*.018,0);head.rotation.z=kick*.12;head.scale.set(1-kick*.1,1+kick*.07,1+kick*.07);q.tick(t,kick)}}}
 
 /* ---------- you: the farmer from the 2D game, holding one plant and carrying the others ---------- */
 const FACE=['#ffd9b0','#f0b184'],SHIRT=['#fff8e4','#e6d6b0'],DENIM=['#3f8ff0','#2260b8'],BOOT=['#c4672a','#8a4016'],WICKER=['#d9a55c','#a06f34'],HAIR=['#8a5230','#5f351c'];
@@ -382,7 +389,7 @@ function farmer(){
       let k=0;const list=[];PLANTS.forEach((p,i)=>{packed[i].visible=!!G.own[i]&&i!==id;if(packed[i].visible)list.push(packed[i])});
       for(const m of list){const row=k%2,c=k>>1,w=Math.ceil(list.length/2)-1;m.position.set(-.27-row*.09,.93-row*.05+Math.sin(t*3+k*2)*.008+bob*.3,(c-w/2)*.15+(row?.03:-.03));m.rotation.set((c-w/2)*.2,Math.PI,.25+Math.sin(t*2.3+k)*.05);m.scale.setScalar(.34);k++}
       torso.rotation.x=sway*.6;head.position.y=1.1+Math.sin(t*2.2)*.006;head.rotation.set(-sway*.5,0,look*.6-.04);
-      gun.position.set(HOLD.x-kick*.1,HOLD.y+Math.sin(t*2.2+.6)*.008-bob*.4-swap*.25,HOLD.z);limp=lerp(limp,water<.2?1-water*2.5:0,1-Math.exp(-dt*5));gun.rotation.set(sway*.5,0,look+kick*.13-swap*.7-limp*.3);q.pinned(att);q.tick(t*(1-limp*.6),kick);wear(q.skin??={root:q.head},limp>.35?DRY:water>.985?DEWY:null);q.head.scale.set(.74*(1-kick*.1),.74*(1+kick*.07),.74*(1+kick*.07));
+      gun.position.set(HOLD.x-kick*.1,HOLD.y+Math.sin(t*2.2+.6)*.008-bob*.4-swap*.25,HOLD.z);limp=lerp(limp,water<.2?1-water*2.5:0,1-Math.exp(-dt*5));gun.rotation.set(sway*.5,0,look+kick*.13-swap*.7-limp*.3);q.pinned(att);q.grafted(G.graft[PLANTS[id].id]);q.tick(t*(1-limp*.6),kick);wear(q.skin??={root:q.head},limp>.35?DRY:water>.985?DEWY:null);q.head.scale.set(.74*(1-kick*.1),.74*(1+kick*.07),.74*(1+kick*.07));
       for(const m of arms){m.s>0?g.set(-.2,-.185,0):g.set(.03,-.19,-.03);g.applyEuler(gun.rotation).add(gun.position);reach(m,g,LIMB,-.35,-1,m.s*.75)}
       const v=Math.hypot(fw,sd)||1;legs.forEach((m,i)=>{const w=walk+i*Math.PI,s=Math.cos(w)*.21*run;m.boot.position.set(m.at.x*.6+s*fw/v,.02+Math.max(0,Math.sin(w))*.17*run-bob,m.s*.125+s*sd/v);m.boot.rotation.z=-Math.sin(w+.6)*.35*run*(fw<0?-1:1);g.copy(m.boot.position);g.y+=.13;reach(m,g,LEG,1,.15,m.s*.12)})}}}
 const nutGeo=k=>part('nut'+k,b=>{b.ball(['#d59a58','#9a5f2c'],[0,.62,0],[.44,.62,.48]);b.ball('#e2b070',[-.02,1.06,0],[.3,.2,.32]);b.eyes(.36,.76,.15,.1,false,'#2f1a08');b.low('#5a3312',[.43,.52,0],[.03,.035,.13]);for(const s of[-1,1])b.tube('#83501f',[[.3,1.0,s*.2],[.42,.7,s*.28],[.34,.3,s*.26]],.016,8,5);
@@ -434,8 +441,17 @@ const disc=new THREE.CircleGeometry(1,40).rotateX(-Math.PI/2),hoop=new THREE.Rin
 function pool(make){const all=[];let n=0;return{start(){n=0},get(){if(n===all.length){const m=make();scene.add(m);all.push(m)}const m=all[n++];m.visible=true;return m},end(){for(let i=n;i<all.length;i++)all[i].visible=false}}}
 const flat=(g,x={})=>()=>{const m=new THREE.Mesh(g,glow({transparent:true,depthWrite:false,side:THREE.DoubleSide,...x}));m.renderOrder=2;return m};
 const rings=pool(flat(rim)),marks=pool(flat(disc)),hoops=pool(flat(hoop)),booms=pool(flat(BALL,{side:THREE.FrontSide}));
+// the wall of light on King Rot's shock ring: bright at the ground, gone at the top
+const shocks=pool(flat((()=>{const g=new THREE.CylinderGeometry(1,1,1,72,1,true).translate(0,.5,0),P=g.attributes.position,c=[];for(let i=0;i<P.count;i++){const k=P.getY(i)>.5?0:1;c.push(k,k*.12,k*.36)}g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));return g})(),{vertexColors:true,heat:1.6,blending:THREE.AdditiveBlending}));
+// a root on the ground from one point to another, with light running along it
+const rootLine=(x,z,X,Z,grow,seed,thick,t)=>{const l=Math.hypot(X-x,Z-z)||1,nx=-(Z-z)/l,nz=(X-x)/l,n=Math.max(4,Math.min(16,l*2.2|0)),at=u=>{const w=Math.sin(u*9+seed)*.24*Math.sin(u*Math.PI);return[x+(X-x)*u+nx*w,z+(Z-z)*u+nz*w]};let[a,b]=at(0);
+  for(let i=1;i<=n;i++){const u=i/n*grow,[c,d]=at(u),r=thick*(1.15-u*.5);dv.set(c-a,0,d-b);const len=dv.length()||.01;sw.root.put((a+c)/2,.05+.03*Math.sin(u*20+seed),(b+d)/2,r,'#7a5a3a',QU.setFromUnitVectors(UP,dv.divideScalar(len)),len*1.12,r);a=c;b=d}
+  for(let i=0;i<2;i++){const u=(t*.45+i/2+seed)%1*grow,[c,d]=at(u);sw.pulse.put(c,.11,d,thick*1.25,'#8dff9a')}};
+// two lights that jump to whatever is brightest: one for shots and beams, one for fire and blasts (Ultra and High)
+const flashes=[0,1].map(()=>{const l=new THREE.PointLight('#ffffff',0,13,1.8);scene.add(l);return l}),dim=[0,0];
+function light(i,x,y,z,c,power){if(power>dim[i]){dim[i]=power;flashes[i].position.set(x,y,z);flashes[i].color.set(c)}}
 const beams=pool(()=>{const g=new THREE.Group();for(const[r,c,a]of[[.3,'#ffb91f',.45],[.17,'#ffe98a',.8],[.07,'#ffffff',1]]){const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,1,14,1,true).rotateZ(-Math.PI/2).translate(.5,0,0),glow({color:c,transparent:true,opacity:a,depthWrite:false,heat:2.4,blending:a<1?THREE.AdditiveBlending:THREE.NormalBlending}));m.userData.a=a;g.add(m)}return g});
-const whips=pool(()=>{const m=part('whip',b=>{b.tube(TEAL,[[.3,0,0],[1.2,.18,.25],[2.4,.05,.3],[3.5,-.1,-.15]],u=>.13*(1-u*.8),18,8);for(let i=0;i<6;i++)b.leaf(PEEL,[.7+i*.42,.12,.2],.42,.24,[0,i%2?1:-1,.5])});return m});
+const whips=pool(()=>{const m=part('whip',b=>{b.tube(TEAL,[[.3,0,0],[1.2,.18,.25],[2.4,.05,.3],[3.5,-.1,-.15]],u=>.13*(1-u*.8),18,8);for(let i=0;i<6;i++)b.leaf(PEEL,[.7+i*.42,.12,.2],.42,.24,[0,i%2?1:-1,.5])});m.userData.green=m.material;return m}),LASH=paint({kind:'plant',color:'#ffd86a',emissive:'#ffb01f',emissiveIntensity:1.1,sss:.5});
 const SEED=paint({kind:'wax',roughness:.25,clearcoat:.55,clearcoatRoughness:.2,sss:.4,tint:'#ffd36a',emissive:'#ffb300',emissiveIntensity:.35});
 const seeds=pool(()=>part('seed',b=>{b.ball(['#fff0a0','#f0b52a'],[0,0,0],[.13,.18,.13]);b.leaf(PEEL,[0,.15,0],.28,.18,[0,.3,.7]);b.leaf(PEEL,[0,.15,0],.24,.16,[0,3.3,.7])},[0,0,0],SEED));
 const shade=(()=>{const e=document.createElement('canvas');e.width=e.height=64;const c=e.getContext('2d'),g=c.createRadialGradient(32,32,4,32,32,31);g.addColorStop(0,'#000000aa');g.addColorStop(.6,'#00000066');g.addColorStop(1,'#0000');c.fillStyle=g;c.fillRect(0,0,64,64);const s=swarm(new THREE.PlaneGeometry(2,2).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(e),color:'#0c3014',transparent:true,depthWrite:false}),90);s.m.renderOrder=1;s.m.material.color.set('#0c3014');return s})();
@@ -455,12 +471,16 @@ const free=m=>{scene.remove(m.root);(spare[m.key]||=[]).push(m)};
 const hero=farmer();hero.root.visible=false;hero.root.scale.setScalar(1.12);scene.add(hero.root);
 
 /* ---------- viewpoint and aiming ---------- */
-const view={late:0,warm:0,yaw:-Math.PI/2,pitch:-.12,x:0,z:0,back:3.9,hero:null,aimH:.9,aimD:10,locked:false,lostAt:-1e9,mark:0,target:null},dir=V(),eye=V();
-function setEye(){const c=Math.cos(view.pitch);dir.set(Math.cos(view.yaw)*c,Math.sin(view.pitch),Math.sin(view.yaw)*c);const rx=-Math.sin(view.yaw),rz=Math.cos(view.yaw);let b=view.back;const at=q=>eye.set(view.x+rx*.85-dir.x*q,1.72-dir.y*q,view.z+rz*.85-dir.z*q);at(b);
-  const k=G.boss;if(k)for(;b>1.2&&Math.hypot(eye.x-PX(k.x),eye.z-PZ(k.y))<2.75;b-=.15)at(b);if(eye.y<.35)eye.y=.35}
+const view={late:0,warm:0,yaw:-Math.PI/2,pitch:-.12,x:0,z:0,back:3.9,hero:null,aimH:.9,aimD:10,locked:false,lostAt:-1e9,mark:0,target:null,tac:false,up:0,cx:0,cy:0},dir=V(),eye=V(),ray=V();
+// up runs from 0 (behind the farmer) to 1 (the tactical view, high above the farm)
+function setEye(){const u=view.up*view.up*(3-2*view.up),pitch=lerp(view.pitch,-1.13,u),c=Math.cos(pitch);dir.set(Math.cos(view.yaw)*c,Math.sin(pitch),Math.sin(view.yaw)*c);const rx=-Math.sin(view.yaw)*.85*(1-u),rz=Math.cos(view.yaw)*.85*(1-u),x=view.x*(1-u*.6),z=view.z*(1-u*.6);let b=lerp(view.back,35,u);const at=q=>eye.set(x+rx-dir.x*q,1.72*(1-u)-dir.y*q,z+rz-dir.z*q);at(b);
+  const k=G.boss;if(k&&u<.05)for(;b>1.2&&Math.hypot(eye.x-PX(k.x),eye.z-PZ(k.y))<2.75;b-=.15)at(b);if(eye.y<.35)eye.y=.35}
 const box=f=>{const q=f.r/FOES[f.k].r*1.12;return f.k==='crow'?[(f._h||1.5)-.35,(f._h||1.5)+.45]:[0,TALL[f.k]*q]};
 // find what the crosshair is on, then tell the rules to aim there
 function aim(){
+  // from above, the plant points at the place on the ground under the cursor
+  if(view.tac){if(!view.locked){view.cx=mouse.x;view.cy=mouse.y}ray.set(view.cx/innerWidth*2-1,1-view.cy/innerHeight*2,.5).unproject(camera).sub(camera.position);const l=ray.y<-.01?-camera.position.y/ray.y:60,x=camera.position.x+ray.x*l,z=camera.position.z+ray.z*l;
+    view.target=null;input.ax=clamp(x/S+W/2,0,W);input.ay=clamp(z/S+H/2,0,H);view.aimH=.5;view.aimD=Math.max(1.5,Math.hypot(input.ax-G.p.x,input.ay-G.p.y)*S);return}
   const p=G.p,hx=PX(p.x),hz=PZ(p.y);setEye();let best=1e9,hit=null;const L=Math.hypot(dir.x,dir.z),ux=dir.x/L,uz=dir.z/L;
   for(const f of G.foes){if(f.dead||f.under)continue;const x=PX(f.x)-eye.x,z=PZ(f.y)-eye.z,u=x*ux+z*uz,v=x*uz-z*ux,r=f.r*S*1.1+.12;if(u<view.back*.8||Math.abs(v)>r)continue;const y=eye.y+dir.y/L*u,[a,b]=box(f);if(y<a-.2||y>b+.2||u>best)continue;best=u;hit=f}
   view.target=hit;let x,z;
@@ -471,7 +491,10 @@ function aim(){
   view.aimD=Math.hypot(x-hx,z-hz);input.ax=x/S+W/2;input.ay=z/S+H/2}
 // W always walks away from the viewpoint
 function steer(){const x=input.x,y=input.y,c=Math.cos(view.yaw),s=Math.sin(view.yaw);input.x=-s*x-c*y;input.y=c*x-s*y}
-function look(dx,dy){view.yaw+=clamp(dx,-160,160)*.0025;view.pitch=clamp(view.pitch-clamp(dy,-160,160)*.0022,-.95,.5)}
+function look(dx,dy){if(view.tac){view.cx=clamp(view.cx+clamp(dx,-160,160)*1.2,8,innerWidth-8);view.cy=clamp(view.cy+clamp(dy,-160,160)*1.2,8,innerHeight-8);return}
+  view.yaw+=clamp(dx,-160,160)*.0025;view.pitch=clamp(view.pitch-clamp(dy,-160,160)*.0022,-.95,.5)}
+// the rules call this every frame; dt is real time, because the game itself runs slowly up here
+function tactical(on,dt){if(on&&!view.tac){view.cx=innerWidth/2;view.cy=innerHeight/2}view.tac=on;view.up=clamp(view.up+(on?dt*3.4:-dt*4.5),0,1);if(G.mode!=='play'&&G.mode!=='pause')view.up=0}
 function lock(){try{const r=cv.requestPointerLock?.();r?.catch?.(()=>{})}catch(e){}}
 const free2=()=>{if(document.pointerLockElement)document.exitPointerLock()};
 document.addEventListener('pointerlockchange',()=>{const was=view.locked;view.locked=document.pointerLockElement===cv;if(was&&!view.locked&&view.on&&G.mode==='play'){view.lostAt=performance.now();o.pause()}});
@@ -495,7 +518,7 @@ const E={tDepth:{value:shot.depthTexture},tShot:{value:shot.texture},uInvProj:{v
   uShadowTint:{value:V(.93,1.02,1.05)},uLightTint:{value:V(1.04,1.01,.95)},uSat:{value:1},uContrast:{value:.18},uLift:{value:1},uVignette:{value:.24},uHurt:{value:0},uNight:U.uNight,uState:U.uState,uField:U.uField,uNoise:U.uNoise,uT:U.uT};
 const SEE=`varying vec2 vUv;uniform sampler2D tDepth;uniform mat4 uInvProj,uInvView;uniform vec2 uPixel,uLens;
 float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
-vec3 seen(vec2 uv){vec4 q=uInvProj*vec4(uv*2.-1.,texture2D(tDepth,uv).r*2.-1.,1.);return q.xyz/q.w;}
+vec3 seen(vec2 uv){vec4 q=uInvProj*vec4(uv*2.-1.,textureLod(tDepth,uv,0.).r*2.-1.,1.);return q.xyz/q.w;}
 `,QUAD='varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
 const screen=(name,frag,extra={},x={})=>new THREE.ShaderMaterial({name,uniforms:{...E,tDiffuse:{value:null},...extra},vertexShader:QUAD,fragmentShader:frag,depthTest:false,depthWrite:false,toneMapped:false,...x});
 // contact shading: from each point, look around in ten directions and see how much of the view is blocked by something close
@@ -508,12 +531,12 @@ const aoRT=new THREE.WebGLRenderTarget(4,4,HALF),aoMat=screen('contact shading',
 // sun shafts: walk from each pixel toward the sun and count how often open sky is seen on the way
 const rayRT=new THREE.WebGLRenderTarget(4,4,HALF),rayMat=screen('sun shafts',SEE+`uniform vec3 uSunAt;uniform float uShafts;void main(){
   vec2 to=uSunAt.xy-vUv;float far=length(to*vec2(uLens.y/uLens.x,1.));to*=min(1.,.85/max(far,1e-3))/28.;vec2 q=vUv+to*ign(gl_FragCoord.xy);float sum=0.,w=1.;
-  for(int i=0;i<28;i++){if(q.x>0.&&q.y>0.&&q.x<1.&&q.y<1.)sum+=step(.99999,texture2D(tDepth,q).r)*w;w*=.965;q+=to;}
+  for(int i=0;i<28;i++){if(q.x>0.&&q.y>0.&&q.x<1.&&q.y<1.)sum+=step(.99999,textureLod(tDepth,q,0.).r)*w;w*=.965;q+=to;}
   gl_FragColor=vec4(vec3(sum/18.*uShafts*exp(-far*2.6)),1.);}`);
 const airMat=screen('air',SEE+NOISE+`uniform sampler2D tShot,tAO,tRays,uState;uniform vec2 uField;uniform vec3 uSunColor;uniform float uAO,uHaze,uNight,uT;void main(){
   vec3 c=texture2D(tShot,vUv).rgb,P=seen(vUv);float z=-P.z,ao=0.,w=0.,ray=0.;
   // the shading and the shafts are half size: blend the nearby samples that lie at the same depth
-  for(int j=-1;j<=2;j++)for(int i=-1;i<=2;i++){vec2 q=vUv+(vec2(i,j)-.5)*uPixel*2.;vec2 s=texture2D(tAO,q).rg;float k=exp(-abs(s.g-z)*5./(1.+z*.12))+1e-4;ao+=s.r*k;w+=k;ray+=texture2D(tRays,q).r;}
+  for(int j=-1;j<=2;j++)for(int i=-1;i<=2;i++){vec2 q=vUv+(vec2(i,j)-.5)*uPixel*2.;vec2 s=textureLod(tAO,q,0.).rg;float k=exp(-abs(s.g-z)*5./(1.+z*.12))+1e-4;ao+=s.r*k;w+=k;ray+=textureLod(tRays,q,0.).r;}
   if(texture2D(tDepth,vUv).r<.99999)c*=mix(1.,ao/w,uAO);else c/=1.+max(0.,max(c.r,max(c.g,c.b))-.9)*.55; // the bright sky around the sun must not flood the glow pass
   // spores hang in a low layer over the mold; add up a few steps of the way through it
   vec3 eye=uInvView[3].xyz,at=(uInvView*vec4(P,1.)).xyz,d=at-eye;float top=1.,t0=0.,t1=1.;if(eye.y>top)t0=d.y<0.?(top-eye.y)/d.y:1.;if(at.y>top&&d.y>0.)t1=min(1.,(top-eye.y)/d.y);t1=min(t1,26./length(d));
@@ -527,7 +550,7 @@ class AirPass extends Pass{constructor(){super();this.quad=new FullScreenQuad(ai
 // The farm as it was drawn last frame tells how far each point moved on the screen. You and what is next to you stay sharp.
 const blurMat=screen('motion blur',SEE+`uniform sampler2D tDiffuse;uniform mat4 uPrev;uniform float uBlur,uRoll;void main(){
   vec3 P=seen(vUv);vec4 was=uPrev*uInvView*vec4(P,1.);vec2 v=(vUv-(was.xy/was.w*.5+.5))*mix(uBlur,.55,uRoll)+(vUv-.5)*.035*uRoll;v*=smoothstep(4.6,7.5,-P.z);
-  float px=length(v/uPixel);v*=min(1.,14./max(px,1e-3));vec3 c=texture2D(tDiffuse,vUv).rgb;if(px>.6){float j=ign(gl_FragCoord.xy)-.5;for(int i=1;i<8;i++)c+=texture2D(tDiffuse,vUv-v*((float(i)+j)/8.)).rgb;c/=8.;}gl_FragColor=vec4(c,1.);}`);
+  float px=length(v/uPixel);v*=min(1.,14./max(px,1e-3));vec3 c=texture2D(tDiffuse,vUv).rgb;if(px>.6){float j=ign(gl_FragCoord.xy)-.5;for(int i=1;i<8;i++)c+=textureLod(tDiffuse,vUv-v*((float(i)+j)/8.),0.).rgb;c/=8.;}gl_FragColor=vec4(c,1.);}`);
 const gradeMat=screen('color',`#include <tonemapping_pars_fragment>
 varying vec2 vUv;uniform sampler2D tDiffuse;uniform vec3 uShadowTint,uLightTint;uniform float uSat,uContrast,uLift,uVignette,uHurt;void main(){
   vec3 c=CustomToneMapping(max(texture2D(tDiffuse,vUv).rgb,0.)*uLift);c=sRGBTransferOETF(vec4(c,1.)).rgb;float l=dot(c,vec3(.2126,.7152,.0722));
@@ -544,30 +567,32 @@ const nowVP=new THREE.Matrix4();let still3=true; // still3: the viewpoint jumped
 function effects(){
   camera.updateMatrixWorld();E.uInvProj.value.copy(camera.projectionMatrixInverse);E.uInvView.value.copy(camera.matrixWorld);E.uLens.value.set(camera.projectionMatrix.elements[0],camera.projectionMatrix.elements[5]);
   if(still3)E.uPrev.value.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);else E.uPrev.value.copy(nowVP);nowVP.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
-  const face=camera.getWorldDirection(dv).dot(sunDir);dv.copy(camera.position).addScaledVector(sunDir,100).project(camera);E.uSunAt.value.copy(dv).multiplyScalar(.5).addScalar(.5);E.uShafts.value=pass.air.enabled?clamp((face-.25)/.45,0,1)*day.shafts:0;
+  const face=camera.getWorldDirection(dv).dot(sunDir);dv.copy(camera.position).addScaledVector(sunDir,100).project(camera);E.uSunAt.value.copy(dv).multiplyScalar(.5).addScalar(.5);E.uShafts.value=pass.air.enabled?clamp((face-.25)/.45,0,1)*day.shafts*(1+ecl*1.4):0;
   const p=G.p;E.uRoll.value=calm?0:clamp(p.roll/.12,0,1);E.uBlur.value=.22;pass.blur.enabled=!!LEVELS[quality].blur&&!calm&&!still3;E.uHurt.value=clamp(G.hurtA||0,0,1)*.26;
   pass.grade.textureID=pass.air.enabled?'tDiffuse':'none';if(!pass.air.enabled)gradeMat.uniforms.tDiffuse.value=shot.texture} // Medium grades the drawn picture directly
 
 /* ---------- one frame ---------- */
 let mode3='',time=0,slow=0,count=0,quality=0;
 // the day moves on: when G.mood changes, everything slides from the light of now to the new one in six seconds
-let from=copyDay(day),mood=0,dayT=1,baked=1,wet=0;
+let from=copyDay(day),mood=0,dayT=1,baked=1,wet=0,ecl=0,eclBaked=0;
 function daylight(dt){
   if(mood!==G.mood){mood=G.mood;from=copyDay(day);dayT=dt<=0||view.snap?1:0;baked=0}view.snap=false; // a new run starts in its own light at once
   dayT=Math.min(1,dayT+dt/6);const u=dayT*dayT*(3-2*dayT),to=DAYS[mood];if(baked<1||dayT<1)for(const k in day){if(Array.isArray(to[k]))for(let i=0;i<3;i++)day[k][i]=lerp(from[k][i],to[k][i],u);else day[k]=lerp(from[k],to[k],u)}
   const L=LEVELS[quality],e=1-Math.exp(-dt*.8);wet=dt<=0?G.rain:lerp(wet,G.rain,e);
   if(baked<1){setSun();paintSky(sky);const step=L.air?.34:.55;if(dayT>=1||dayT-baked>=step&&dayT<.95){baked=dayT;rebakeEnv()}}
-  scene.fog.color.lerp(fogTo,dt<=0?1:1-Math.exp(-dt*1.5));scene.fog.near=day.near;scene.fog.far=day.far;sun.color.setRGB(...day.sun);sun.intensity=day.power;hemi.color.setRGB(...day.dome);hemi.intensity=L.reflections?day.fill:1+day.fill;scene.environmentIntensity=day.env;
-  U.uNight.value=day.night;U.uDew.value=Math.min(1,day.dew+wet*.3);U.uWind.value=calm?0:day.wind;U.uBlow.value+=calm?0:dt*(1+day.wind*.5);U.uRain.value=calm?0:wet;
+  // the Spore Eclipse: the second half of the fight with King Rot
+  const mad=G.boss?.mad?1:0;ecl=dt<=0?mad:clamp(ecl+(mad?dt/2:-dt/1.5),0,1);sky.material.uniforms.eclipse.value=ecl*ecl*(3-2*ecl);if(eclBaked!==mad&&(ecl===mad||L.air&&Math.abs(ecl-.5)<.03)){if(ecl===mad)eclBaked=mad;rebakeEnv()}
+  scene.fog.color.lerp(fogTo,dt<=0?1:1-Math.exp(-dt*1.5));scene.fog.near=day.near+view.up*45;scene.fog.far=day.far+view.up*60;sun.color.setRGB(...day.sun);sun.intensity=day.power*(1-.3*ecl);hemi.color.setRGB(...day.dome);hemi.intensity=L.reflections?day.fill:1+day.fill;scene.environmentIntensity=day.env;
+  U.uNight.value=day.night+ecl*.5;U.uDew.value=Math.min(1,day.dew+wet*.3);U.uWind.value=calm?0:day.wind;U.uBlow.value+=calm?0:dt*(1+day.wind*.5);U.uRain.value=calm?0:wet;
   // the mood of the picture: colors drain and turn purple as the farm is lost, and King Rot makes it harsher
-  const lost=clamp((1-G.green)*1.6,0,1),k=G.boss?1:0;E.uShadowTint.value.set(day.cool[0]+lost*.05,day.cool[1]-lost*.06,day.cool[2]+lost*.05);E.uLightTint.value.set(...day.warm);E.uSat.value=day.sat-lost*.16;E.uContrast.value=lerp(E.uContrast.value,.18+k*.08,e);E.uLift.value=day.lift;E.uVignette.value=day.edge+k*.05;
+  const lost=clamp((1-G.green)*1.6,0,1),k=G.boss?1:0;E.uSunColor.value.setRGB(...day.sun).lerp(VIOLET,ecl*.8);E.uShadowTint.value.set(day.cool[0]+lost*.05+ecl*.03,day.cool[1]-lost*.06,day.cool[2]+lost*.05);E.uLightTint.value.set(...day.warm);E.uSat.value=day.sat-lost*.16;E.uContrast.value=lerp(E.uContrast.value,.18+k*.08,e);E.uLift.value=day.lift;E.uVignette.value=day.edge+k*.05;
   rain.visible=wet>.02&&!calm;rain.count=RAIN*wet*lots|0;U.uEye.value.copy(eye)}
 const X1=V(1,0,0),Q2=new THREE.Quaternion(),dv=V();
 function world(dt){
   still3=dt<=0||view.hero!==G.p||mode3!==G.mode;mode3=G.mode;
   tick++;time+=dt;const p=G.p,t=time,play=G.mode==='play';
   if(view.hero!==p){view.hero=p;view.snap=true;view.yaw=-Math.PI/2;view.pitch=-.12;view.x=PX(p.x);view.z=PZ(p.y);flowerT=0}
-  for(const k in sw)if(!SLOW.includes(k))sw[k].start();for(const q of[rings,marks,hoops,booms,beams,whips,seeds])q.start();
+  for(const k in sw)if(!SLOW.includes(k))sw[k].start();for(const q of[rings,marks,hoops,booms,beams,whips,seeds,shocks])q.start();dim[0]=dim[1]=0;
   daylight(dt);
   // ground
   const e=1-Math.exp(-dt*7);for(let i=0,n=CX*CY;i<n;i++){const T=G.tile[i],a=i*3,b=i*4;state[a]+=((T===2?1:0)-state[a])*e;state[a+1]+=((T===1?1:0)-state[a+1])*e;state[a+2]+=(Math.min(1,Math.max(0,G.wet[i])*.35)-state[a+2])*e;bytes[b]=state[a]*255;bytes[b+1]=state[a+1]*255;bytes[b+2]=state[a+2]*255;
@@ -594,14 +619,25 @@ function world(dt){
     (f,m)=>{if(f.dead){m.t=0;wear(m,HIT);dying.push(m)}else free(m)});
   for(let i=dying.length-1;i>=0;i--){const m=dying[i],k=(m.t+=dt/.22),q=1+k*.35;if(k>=1){dying.splice(i,1);free(m)}else m.root.scale.set(m.root.scale.x*(1+dt*2.5),m.root.scale.y*(1-dt*9),m.root.scale.z*(1+dt*2.5))}
   // turrets and Wall-nuts
-  sync(turrets,G.turrets,q=>'turret-'+q.k,q=>plantModel(q.k),(q,m)=>{m.grow=m.fresh?0:Math.min(1,m.grow+dt*5);m.last??=q.cd;const shot=(q.k==='pea'||q.k==='corn')&&q.cd>m.last+.02;m.last=q.cd;m.kick=shot?1:Math.max(0,(m.kick||0)-dt*8);m.root.position.set(PX(q.x),0,PZ(q.y));m.face=turn(m.face||0,q.k==='pea'||q.k==='corn'?q.a:t*.4,1-Math.exp(-dt*12));m.root.rotation.y=-m.face;m.root.scale.setScalar((.3+.7*m.grow)*(1+.12*Math.sin(m.grow*Math.PI)));m.pinned(G.att[q.k]);m.tick(t+q.x,m.kick);wear(m,q.flash>0?HIT:null);
+  sync(turrets,G.turrets,q=>'turret-'+q.k,q=>plantModel(q.k),(q,m)=>{m.grow=m.fresh?0:Math.min(1,m.grow+dt*5);m.last??=q.cd;const shot=(q.k==='pea'||q.k==='corn')&&q.cd>m.last+.02;m.last=q.cd;m.kick=shot?1:Math.max(0,(m.kick||0)-dt*8);m.root.position.set(PX(q.x),0,PZ(q.y));m.face=turn(m.face||0,q.k==='pea'||q.k==='corn'?q.a:t*.4,1-Math.exp(-dt*12));m.root.rotation.y=-m.face;m.root.scale.setScalar((.3+.7*m.grow)*(1+.12*Math.sin(m.grow*Math.PI)));m.pinned(G.att[q.k]);m.grafted(G.graft[q.k]);m.tick(t+q.x,m.kick);wear(m,q.flash>0?HIT:null);
     if(q.k==='melon'||q.k==='vine'){const r=hoops.get();r.position.set(PX(q.x),.06,PZ(q.y));r.scale.setScalar((q.k==='melon'?150:145)*S);r.material.color.set(q.k==='melon'?'#d8f3ff':'#a9f5df');r.material.opacity=.4}});
   sync(nuts,G.walls,()=>'nut'+(G.perk.spiky?'spiky':''),()=>({root:group([0,0,0],nutGeo(G.perk.spiky?'spiky':''))}),(q,m)=>{if(m.fresh){m.pop=0;m.face=Math.atan2(q.y-p.y,q.x-p.x)}m.pop=Math.min(1,m.pop+dt*6);const k=q.hp/q.max,s=.85+.15*k;m.root.position.set(PX(q.x),0,PZ(q.y));m.root.rotation.set(q.flash>0?rnd(-.08,.08):0,-m.face,(1-k)*.22);m.root.scale.set(s*1.18,(s-.1*(1-k))*m.pop*1.18+.01,s*1.18);wear(m,q.flash>0?HIT:null)});
+  // roots: between linked turrets, and around your boots when you stand fast
+  for(const[a,b]of G.links)rootLine(PX(a.x),PZ(a.y),PX(b.x),PZ(b.y),1,a.x,.055,t);
+  if(p.grip>0)for(let i=0;i<7;i++){const a=i/7*TAU+.3,l=(1.15+.35*(i%3))*p.grip;rootLine(hx,hz,hx+Math.cos(a)*l,hz+Math.sin(a)*l,p.grip,i*1.7,.045,t)}
+  // King Rot's shock ring, the warning before it, and the rings of light around him in his second half
+  for(const q of G.waves){const r=q.r*S,m=shocks.get();m.position.set(PX(q.x),.02,PZ(q.y));m.scale.set(r,.7+.15*Math.sin(t*20),r);m.material.opacity=.85;const h=rings.get();h.position.set(PX(q.x),.1,PZ(q.y));h.scale.setScalar(r*1.03);h.material.color.set('#ff2f78');h.material.opacity=.9;light(1,PX(q.x),1,PZ(q.y),'#ff2f8a',5)}
+  if(G.boss?.mad){const f=G.boss,x=PX(f.x),z=PZ(f.y);for(let i=0;i<3;i++){const u=((calm?0:t*.3)+i/3)%1,h=hoops.get();h.position.set(x,.07,z);h.scale.setScalar(2.4+u*6);h.material.color.set('#a03cff');h.material.opacity=.5*(1-u)}if(f.move==='ring'&&f.tell>0){const m=marks.get();m.position.set(x,.08,z);m.scale.setScalar(3+Math.sin(t*28)*.25);m.material.color.set('#ff1f5a');m.material.opacity=.45}}
+  // light from shots, beams, fire and blasts
+  if(p.kick>.3){const c={pea:'#c8ff7a',corn:'#ffd23f',cactus:'#fff0c0',sun:'#ffcf4a',melon:'#a9f0ff',vine:'#7affd0',chili:'#ff7a2f'}[PLANTS[G.sel].id];light(0,hx+Math.cos(p.face)*1.1,1.15,hz+Math.sin(p.face)*1.1,c,7*p.kick)}
+  for(const q of G.beams)light(0,PX(q.x+Math.cos(q.a)*150),1.3,PZ(q.y+Math.sin(q.a)*150),'#ffc84a',34*(1-q.t));
+  for(const q of G.zones)if(q.k==='flame')light(1,PX(q.x),1.1,PZ(q.y),'#ff7a26',(15+4*Math.sin(t*17+q.x))*Math.min(1,q.t*1.5));
+  for(const q of G.rings)if(q.r>90&&/^#ff/.test(q.c))light(1,PX(q.x),1.5,PZ(q.y),q.c,46*(1-q.t));
   // things that were knocked off
   sync(debris,G.debris,q=>'debris-'+q.k,()=>({root:group([0,0,0],helmetPart([0,0,0]))}),(q,m)=>{m.root.position.set(PX(q.x),.05+q.h*S,PZ(q.y));m.root.rotation.set(q.a,q.a*.7,q.h>0?q.a*.5:0);m.root.scale.setScalar(1.15*Math.min(1,q.life*3))});
   // shots; each one flies toward the height you aimed at
   for(const q of G.shots){if(q._s===undefined){const mine=Math.hypot(q.x-p.x,q.y-p.y)<44;q._h=mine?HOLD.h:1;q._s=mine?(view.aimH-HOLD.h)/Math.max(1.5,view.aimD):-.03;q._x=q.x;q._y=q.y;q._o=mine?HOLD.side:0;q._m=Math.max(1.5,view.aimD)}const d=Math.hypot(q.x-q._x,q.y-q._y)*S,y=Math.max(.12,q._h+q._s*d),v=Math.hypot(q.vx,q.vy)||1,side=(q._o||0)*Math.max(0,1-d/(q._m||1)),x=PX(q.x)-q.vy/v*side,z=PZ(q.y)+q.vx/v*side;
-    if(q.k==='shard')sw.halo.put(x,y,z,.15,'#7fdcff');if(q.k==='needle'||q.k==='shard'){dv.set(q.vx,q._s*760,q.vy).normalize();sw.needle.put(x,y,z,q.k==='shard'?.07:.035,q.k==='shard'?'#d2f6ff':'#fff6d8',QU.setFromUnitVectors(UP,dv),.55)}else{const corn=q.k==='corn';sw.pea.put(x,y,z,corn?.13:.18,corn?'#ffd23f':'#a8ee4a');sw.halo.put(x-q.vx*S*.016,y,z-q.vy*S*.016,corn?.11:.16,corn?'#fff0a0':'#d6ff9a')}}
+    if(q.k==='shard')sw.halo.put(x,y,z,.15,'#7fdcff');if(q.k==='needle'||q.k==='shard'){dv.set(q.vx,q._s*760,q.vy).normalize();sw.needle.put(x,y,z,q.k==='shard'?.07:.035,q.k==='shard'?'#d2f6ff':'#fff6d8',QU.setFromUnitVectors(UP,dv),.55)}else{const corn=q.k==='corn';sw.pea.put(x,y,z,corn?.13:.18,corn?q.graft?'#ff8a2a':'#ffd23f':'#a8ee4a');sw.halo.put(x-q.vx*S*.016,y,z-q.vy*S*.016,corn?q.graft?.17:.11:.16,corn?q.graft?'#ff5a1f':'#fff0a0':'#d6ff9a')}}
   for(const q of G.balls){const x=PX(q.x),z=PZ(q.y),y=.75+Math.sin(t*8+q.x)*.05,r=(q.r+2)*S;sw.ball.put(x,y,z,r*.72,'#ff8af0');sw.halo.put(x,y,z,r*1.35,'#a83fe0')}
   for(const q of G.zones){const r=q.r*S,x=PX(q.x),z=PZ(q.y),f=Math.min(1,q.t*1.5);if(q.k==='flame'){for(let i=0;i<20;i++){const a=i*2.4,d=r*.92*Math.sqrt(i/20),k=(.55+.35*Math.sin(t*11+i*2.1))*f;sw.fire.put(x+Math.cos(a)*d,0,z+Math.sin(a)*d,.6*f,'#ffffff',ZERO,k*1.2)}}
     if(q.k==='flame')for(let i=0;i<7;i++){const u=(t*.42+i*.143)%1,a=i*2.4+t*.2;sw.fume.put(x+Math.cos(a)*r*.5+u*.7,.7+u*2.9,z+Math.sin(a)*r*.5+u*.4,(.28+u*.75)*f*Math.min(1,u*5,(1-u)*2.4),i%2?'#5a504a':'#796c62')}
@@ -612,18 +648,18 @@ function world(dt){
   for(const q of G.rings)if(!q._f&&q.r>90&&q.r<900&&/^#(ff|9a)/.test(q.c)){q._f=1;for(let i=0;i<11&&fumes.length<90;i++){const a=rnd(TAU),d=Math.sqrt(Math.random())*q.r*S*.6;fumes.push({x:PX(q.x)+Math.cos(a)*d,y:rnd(.2,.9),z:PZ(q.y)+Math.sin(a)*d,r:rnd(.35,.7),t:-rnd(0,.25),l:rnd(1.1,2.1),c:q.c==='#9a5cc4'?'#8a63a8':i%3?'#6b5f57':'#93857a'})}}
   for(let i=fumes.length-1;i>=0;i--){const q=fumes[i];q.t+=dt;if(q.t>q.l){fumes.splice(i,1);continue}const u=Math.max(0,q.t/q.l);sw.fume.put(q.x+u*.8,q.y+u*1.9,q.z+u*.45,q.r*(.7+u)*Math.min(1,u*9,(1-u)*2.2),q.c)}
   for(const q of G.beams){const m=beams.get(),y=view.aimH-HOLD.h;m.position.set(PX(q.x)-Math.sin(q.a)*HOLD.side,HOLD.h,PZ(q.y)+Math.cos(q.a)*HOLD.side);m.rotation.set(0,-q.a+Math.atan2(HOLD.side,Math.max(2,view.aimD)),0);m.children.forEach(b=>{b.scale.set(15,1-q.t*.8,1-q.t*.8);b.rotation.z=Math.atan2(y,Math.max(2,view.aimD));b.material.opacity=b.userData.a*(1-q.t)})}
-  for(const q of G.swipes){const m=whips.get();m.position.set(hx,.95,hz);m.rotation.set(0,-(q.a-1.25+q.t*2.5),0);m.scale.setScalar(Math.min(1,q.t*6+.3))}
+  for(const q of G.swipes){const m=whips.get();m.position.set(hx,.95,hz);m.rotation.set(0,-(q.a-1.25+q.t*2.5),0);m.scale.setScalar(Math.min(1,q.t*6+.3)*(q.sun?1.3:1));m.material=q.sun?LASH:m.userData.green;if(q.sun)light(0,hx+Math.cos(q.a)*1.8,1.2,hz+Math.sin(q.a)*1.8,'#ffd04a',26*(1-q.t))}
   for(const q of G.seeds){const m=seeds.get(),x=PX(q.x),z=PZ(q.y);m.position.set(x,.5+Math.sin(t*3+q.x)*.09,z);m.rotation.y=t*2+q.x;m.scale.setScalar(q.t<3&&Math.sin(t*18)>0?.8:1.35);sw.halo.put(x,m.position.y,z,.33,'#ffe066')}
   // specks and leaves get their own height and gravity here
   for(const q of G.bits){if(q._h===undefined){q._h=rnd(.2,1);q._u=q.k==='leaf'?rnd(1.5,4):rnd(.4,2.8);q._x=q.x;q._z=q.y;q._w=q.k==='leaf'?rnd(-90,90):q.vy}q._x+=q.vx*dt;q._z+=q._w*dt;q._u-=dt*(q.k==='leaf'?7:5);q._h=Math.max(.04,q._h+q._u*dt);const k=q.life/q.max,r=q.r*S*.85*(.4+.6*k);if(q.k==='leaf'){EU.set(q.a,q.a*1.3,q.a*.7);sw.leaf.put(PX(q._x),q._h,PZ(q._z),q.r*S*1.9*Math.min(1,k*2),q.c,Q2.setFromEuler(EU))}else sw.bit.put(PX(q._x),q._h,PZ(q._z),r,q.c)}
   if(play&&!(G.winT>0)){const q=o.plantSpot();spot.visible=true;spot.position.set(PX(q.x),.09,PZ(q.y));spot.scale.setScalar(.45);spot.material.color.set(q.why?'#ff4d6d':'#ffffff');spot.material.opacity=q.why?.45:.8}else spot.visible=false;
-  for(const k in sw)if(!SLOW.includes(k))sw[k].end();for(const q of[rings,marks,hoops,booms,beams,whips,seeds])q.end();
+  for(const k in sw)if(!SLOW.includes(k))sw[k].end();for(const q of[rings,marks,hoops,booms,beams,whips,seeds,shocks])q.end();for(const i of[0,1])flashes[i].intensity=lerp(flashes[i].intensity,dim[i],dt>0?1-Math.exp(-dt*(dim[i]>flashes[i].intensity?60:14)):1);
   shade.start();if(!sun.castShadow){const d=(x,y,r)=>shade.put(PX(x)+.06,.05,PZ(y)-.05,r,'#ffffff');if(G.mode!=='dead')d(p.x,p.y,.55);for(const f of G.foes)if(!f.under&&f.born<=0)d(f.x,f.y,f.r*S*1.5);for(const q of G.turrets)d(q.x,q.y,.6);for(const q of G.walls)d(q.x,q.y,.7);for(const q of G.lobs)d(lerp(q.x0,q.x1,q.t),lerp(q.y0,q.y1,q.t),.35)}shade.end();
   // thin out grass that is far away
   for(const k of grassParts){const d=Math.hypot(k.at[0]-eye.x,k.at[1]-eye.z);k.geometry=quality<2?d<12?TUFT:d<20?TUFT_MID:TUFT_FAR:quality<3&&d<7?TUFT_MID:TUFT_FAR;k.count=PER*LEVELS[quality].grass*clamp(1.25-d/26,.3,1)|0}
   // viewpoint
   const f=1-Math.exp(-dt*18);view.x=lerp(view.x,hx,f);view.z=lerp(view.z,hz,f);
-  if(play&&!view.locked){const q=mouse.x/innerWidth,m=.13;if(q<m)view.yaw-=(m-q)/m*2.6*dt;if(q>1-m)view.yaw+=(q-1+m)/m*2.6*dt} // if the browser refuses to capture the mouse, the screen edges turn you
+  if(play&&!view.locked&&!view.tac){const q=mouse.x/innerWidth,m=.13;if(q<m)view.yaw-=(m-q)/m*2.6*dt;if(q>1-m)view.yaw+=(q-1+m)/m*2.6*dt} // if the browser refuses to capture the mouse, the screen edges turn you
   if((G.mode==='win'||G.mode==='dead')&&!calm)view.yaw+=dt*.2;
   setEye();camera.position.copy(eye);if(G.shake)camera.position.add(dv.set(rnd(-1,1),rnd(-1,1),rnd(-1,1)).multiplyScalar(G.shake*.012));camera.lookAt(eye.x+dir.x,eye.y+dir.y,eye.z+dir.z);
   const fov=62+(p.roll>0&&!calm?6:0);camera.fov=lerp(camera.fov,fov,1-Math.exp(-dt*10));camera.updateProjectionMatrix();sky.position.copy(eye);
@@ -634,16 +670,17 @@ function world(dt){
 const at2=(x,h,y)=>{dv.set(PX(x),h,PZ(y)).project(camera);return dv.z>1?null:[(dv.x*.5+.5)*innerWidth,(.5-dv.y*.5)*innerHeight]};
 function overlay(c,dt){
   if(G.mode!=='play')return;const w=innerWidth,h=innerHeight,p=G.p;c.lineCap=c.lineJoin='round';
-  for(const f of G.foes){if(f.k==='king'||f.under||f.born>0||f.hp>=f.max)continue;const d=Math.hypot(f.x-p.x,f.y-p.y);if(d>620&&f!==view.target)continue;const q=at2(f.x,box(f)[1]+.22,f.y);if(!q)continue;const l=clamp(9000/(d+130),16,46)*(1+f.tier*.2);c.fillStyle='#14351f';c.fillRect(q[0]-l/2-2,q[1]-3,l+4,8);c.fillStyle=f.tier>1?'#ff4d6d':f.tier?'#ff9a2e':'#9be66a';c.fillRect(q[0]-l/2,q[1]-1,l*clamp(f.hp/f.max,0,1),4)}
+  for(const f of G.foes){if(f.k==='king'||f.under||f.born>0||f.hp>=f.max)continue;const d=Math.hypot(f.x-p.x,f.y-p.y);if(d>620&&f!==view.target&&!view.tac)continue;const q=at2(f.x,box(f)[1]+.22,f.y);if(!q)continue;const l=clamp(9000/(d+130),16,46)*(1+f.tier*.2);c.fillStyle='#14351f';c.fillRect(q[0]-l/2-2,q[1]-3,l+4,8);c.fillStyle=f.tier>1?'#ff4d6d':f.tier?'#ff9a2e':'#9be66a';c.fillRect(q[0]-l/2,q[1]-1,l*clamp(f.hp/f.max,0,1),4)}
   c.textAlign='center';c.font='900 18px Nunito,"Trebuchet MS",sans-serif';for(const q of G.texts){const s=at2(q.x,1.5+(1.1-q.life)*.6,q.y);if(!s)continue;c.globalAlpha=Math.min(1,q.life*2);c.strokeStyle='#14351f';c.lineWidth=5;c.strokeText(q.s,s[0],s[1]);c.fillStyle=q.c;c.fillText(q.s,s[0],s[1])}c.globalAlpha=1;
   // arrows for enemies you cannot see
-  const off=[];for(const f of G.foes){const a=Math.atan2(f.y-p.y,f.x-p.x)-view.yaw,r=Math.atan2(Math.sin(a),Math.cos(a)),d=Math.hypot(f.x-p.x,f.y-p.y),hot=f.st==='run'||f.st==='tell'||f.tell>0;if(Math.abs(r)>camera.fov*camera.aspect*.0076&&(d<430||G.foes.length<6))off.push([d-(hot?300:0),r,d,hot])}
+  const off=[];if(view.up<.1)for(const f of G.foes){const a=Math.atan2(f.y-p.y,f.x-p.x)-view.yaw,r=Math.atan2(Math.sin(a),Math.cos(a)),d=Math.hypot(f.x-p.x,f.y-p.y),hot=f.st==='run'||f.st==='tell'||f.tell>0;if(Math.abs(r)>camera.fov*camera.aspect*.0076&&(d<430||G.foes.length<6))off.push([d-(hot?300:0),r,d,hot])}
   off.sort((a,b)=>a[0]-b[0]);const R=Math.min(w,h)*.3;for(const[,r,d,hot]of off.slice(0,7)){c.save();c.translate(w/2+Math.sin(r)*R*1.25,h/2-Math.cos(r)*R*.95);c.rotate(r);const s=clamp(1.35-d/600,.7,1.25)*(hot?1.3:1);c.scale(s,s);c.beginPath();c.moveTo(0,-15);c.lineTo(13,9);c.lineTo(0,3);c.lineTo(-13,9);c.closePath();c.strokeStyle='#35102b';c.lineWidth=5;c.stroke();c.fillStyle=hot?'#ff2f4d':'#ffb52e';c.fill();c.restore()}
   // crosshair; it turns red on an enemy and ticks when you hit
   for(const f of G.foes)if(f.flash>.07&&Math.abs(Math.atan2(Math.sin(Math.atan2(f.y-p.y,f.x-p.x)-p.face),Math.cos(Math.atan2(f.y-p.y,f.x-p.x)-p.face)))<.25)view.mark=1;view.mark=Math.max(0,view.mark-dt*6);
-  const x=w/2,y=h/2,k=9+p.kick*5;for(const[s,l]of[['#14351f',6],[view.target?'#ff4d6d':'#ffffff',2.8]]){c.strokeStyle=s;c.lineWidth=l;c.beginPath();for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){c.moveTo(x+a*k,y+b*k);c.lineTo(x+a*(k+9),y+b*(k+9))}c.stroke()}
+  const x=view.tac?view.cx:w/2,y=view.tac?view.cy:h/2,k=9+p.kick*5;for(const[s,l]of[['#14351f',6],[view.target?'#ff4d6d':'#ffffff',2.8]]){c.strokeStyle=s;c.lineWidth=l;c.beginPath();for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){c.moveTo(x+a*k,y+b*k);c.lineTo(x+a*(k+9),y+b*(k+9))}c.stroke()}
   c.fillStyle='#fff';c.beginPath();c.arc(x,y,2.4,0,TAU);c.fill();if(view.mark){c.globalAlpha=view.mark;c.strokeStyle='#fff';c.lineWidth=3.4;c.beginPath();for(const[a,b]of[[1,1],[-1,1],[1,-1],[-1,-1]]){c.moveTo(x+a*7,y+b*7);c.lineTo(x+a*15,y+b*15)}c.stroke();c.globalAlpha=1}
-  if(!view.locked&&view.tried){c.font='900 15px Nunito,sans-serif';c.strokeStyle='#14351f';c.lineWidth=5;const m='Click to capture the mouse';c.strokeText(m,x,h*.62);c.fillStyle='#fff';c.fillText(m,x,h*.62)}}
+  if(view.tac){c.font='900 16px Nunito,sans-serif';c.strokeStyle='#14351f';c.lineWidth=5;c.fillStyle='#fff';const m='Right click: plant   F: Wall-nuts   Let go of Tab to return';c.strokeText(m,w/2,h*.79);c.fillText(m,w/2,h*.79);const q=at2(p.x,1.9,p.y);if(q){c.fillStyle='#ffe066';c.beginPath();c.moveTo(q[0]-9,q[1]-14);c.lineTo(q[0]+9,q[1]-14);c.lineTo(q[0],q[1]);c.closePath();c.stroke();c.fill()}}
+  if(!view.locked&&view.tried&&!view.tac){c.font='900 15px Nunito,sans-serif';c.strokeStyle='#14351f';c.lineWidth=5;const m='Click to capture the mouse';c.strokeText(m,x,h*.62);c.fillStyle='#fff';c.fillText(m,x,h*.62)}}
 
 /* ---------- size and speed ---------- */
 // what each level of detail turns on. shadow is the size of the shadow map, 0 for simple round shadows. mirror is the size of the puddle picture. post turns the screen effects on: air is contact shading, sun shafts and haze.
@@ -656,7 +693,7 @@ const BOOT_MS=18,SLOW_MS=28; // step down if one picture takes longer than this 
 const chip=(()=>{const g=gl.getContext(),e=g.getExtension('WEBGL_debug_renderer_info');return e?String(g.getParameter(e.UNMASKED_RENDERER_WEBGL)):''})();
 if(/HD Graphics|SwiftShader|Basic Render|Mali|Adreno/i.test(chip))quality=2; // basic graphics chips start at Medium
 function resize(){const L=LEVELS[quality];gl.setPixelRatio(Math.min(devicePixelRatio||1,L.pixelRatio));gl.setSize(innerWidth,innerHeight,false);if(L.post){pass.air.enabled=!!L.air;pass.bloom.enabled=!!L.bloom;composer.setPixelRatio(gl.getPixelRatio());composer.setSize(innerWidth,innerHeight);gl.getDrawingBufferSize(E.uPixel.value);E.uPixel.value.set(1/E.uPixel.value.x,1/E.uPixel.value.y)}for(const[m,c,k]of hot)m.color.copy(c).multiplyScalar(L.post?k:1);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();sun.castShadow=L.shadow>0;if(L.shadow){sun.shadow.mapSize.set(L.shadow,L.shadow);sun.shadow.radius=L.shadow>1024?3.5:2;sun.shadow.normalBias=.035*2048/L.shadow;sun.shadow.bias=L.shadow>1024?-.0005:-.0011}U.uDetail.value=L.detail;for(const k of grassParts)k.material=L.rich?GRASS.rich:GRASS.light;scatter(L.scatter);
-  if(L.mirror){mirrorRT??=new THREE.WebGLRenderTarget(4,4,{type:THREE.HalfFloatType,samples:0});mirrorRT.setSize(L.mirror,L.mirror);U.uMirror.value=mirrorRT.texture}U.uMirrorOn.value=L.mirror?1:0;scene.environment=L.reflections?envMap:null;hemi.intensity=L.reflections?day.fill:1+day.fill}
+  if(L.mirror){mirrorRT??=new THREE.WebGLRenderTarget(4,4,{type:THREE.HalfFloatType,samples:0});mirrorRT.setSize(L.mirror,L.mirror);U.uMirror.value=mirrorRT.texture}U.uMirrorOn.value=L.mirror?1:0;scene.environment=L.reflections?envMap:null;hemi.intensity=L.reflections?day.fill:1+day.fill;for(const l of flashes)l.visible=!!L.air}
 // on a slow computer, step the detail down until it runs smoothly
 const pixel=new Uint8Array(4),boot=[];
 // milliseconds to draw one picture, minus what it takes to draw an empty one
@@ -674,5 +711,5 @@ resize();
 return{
   on(v){view.on=v;canvas.style.display=v?'block':'none';if(v){resize();view.hero=null;view.warm=60;slow=count=0}else free2()},
   mode(m){if(m==='play'){lock();setTimeout(()=>view.tried=true,600)}else free2()},
-  draw(c,dt){world(dt);overlay(c,dt)},aim,steer,look,lock,resize,watch,view,justLost:()=>performance.now()-view.lostAt<250,
+  draw(c,dt){world(dt);overlay(c,dt)},aim,steer,look,lock,resize,watch,view,tactical,justLost:()=>performance.now()-view.lostAt<250,
   eye:()=>eye,test:{drawTime,scene,camera,gl,foes,hero,render:()=>picture(),info:()=>({...gl.info.render,quality,level:LEVELS[quality].name,boot}),setQuality(q){quality=q;resize()}}}};

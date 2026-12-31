@@ -22,6 +22,9 @@ window.rules3d=async()=>{const o=overgrowth,G=o.G,I=o.input,out=[],ok=(n,v)=>out
     let fine=true;for(let i=0;i<60;i++){G.p.vx=Math.cos(i)*218;G.p.vy=Math.sin(i)*218;G.p.walk+=.3;G.p.kick=i%7/7;V.draw(c,.03);h.inner.traverse(m=>{fine&&=Number.isFinite(m.position.x+m.position.y+m.quaternion.x+m.quaternion.w)})}ok('Arms and legs never break while running and shooting',fine)}
   // levels of detail: every one draws, and a full field of mold and rot fits in it
   {fresh();const t=V.test,was=t.info().quality;G.tile.forEach((v,i)=>G.tile[i]=i%3);G.wet.fill(3);for(let q=0;q<4;q++){t.setQuality(q);V.draw(c,.4);const e=t.gl.getContext().getError();ok('Level '+q+' draws without a graphics error',e===0&&t.info().triangles>1000)}t.setQuality(was)}
+  // tactical view
+  {fresh();const y=V.eye().y;for(let i=0;i<40;i++){V.tactical(true,.033);V.draw(c,.033)}const high=V.eye().y;V.look(0,0);V.view.locked=true;V.view.cx=innerWidth/2;V.view.cy=innerHeight/2;V.aim();const mx=G.p.x-(G.p.x-1000)*.6,my=G.p.y-(G.p.y-700)*.6;ok('Tab shows the farm from above, aiming at the ground under the cursor',high>20&&y<6&&Math.hypot(o.input.ax-mx,o.input.ay-my)<260,Math.round(high)+' m up');
+    V.look(150,0);const was=o.input.ax;V.aim();ok('the mouse moves the cursor there',o.input.ax!==was);for(let i=0;i<40;i++){V.tactical(false,.033);V.draw(c,.033)}V.view.locked=false;ok('letting go brings you back behind the farmer',V.eye().y<6)}
   // menus and scores
   {fresh();G.p.shell=0;G.p.inv=G.p.roll=0;G.wave=4;G.p.hp=0;o.step(1/60);ok('Losing in 3D shows the end screen',G.mode==='dead'&&!document.getElementById('end').hidden);const b=JSON.parse(localStorage.getItem('overgrowth-best-3d'));ok('3D keeps its own best score',b&&b.wave>=4&&localStorage.getItem('overgrowth-best')===keep[0][1])}
   o.setView(null);ok('Going back to 2D hides the 3D picture',document.getElementById('gl').style.display==='none'&&o.V3===null);
