@@ -1,5 +1,5 @@
 // The 3D version of Overgrowth. The rules, waves, menus and sound are the ones in index.html.
-// This file only draws the same game in 3D, from behind your plant, and turns the crosshair into an aim point.
+// This file only draws the same game in 3D, from behind the farmer, and turns the crosshair into an aim point.
 // 1 meter here is 40 units in the rules. Models face +X, and Y is up.
 window.overgrowth3D=async o=>{
 'use strict';
@@ -164,7 +164,7 @@ const FLO=['#ffffff','#ffe066','#ff9ec4','#c9a2ff'];
 function flowers(){const s=sw.petal;s.start();const one=(x,y,c,k)=>{const X=PX(x),Z=PZ(y),h=.24;s.put(X,h,Z,k*1.15,c,QU.setFromAxisAngle(UP,x))};
   for(const[x,y,c,k]of decor)if(G.tile[o.at(x,y)]===0)one(x,y,c,k);for(let i=0;i<G.tile.length&&s.m.count<1290;i++)if(G.bloom[i]&&G.tile[i]===0)one((i%CX+.5)*40+Math.sin(i*12.9)*13,((i/CX|0)+.5)*40+Math.sin(i*78.2)*13,FLO[G.bloom[i]-1],1.45);s.end()}
 
-/* ---------- your plants, also used as turrets ---------- */
+/* ---------- the plants: in the farmer's hands, in the basket and as turrets ---------- */
 const PEEL=['#8fdc50','#4f9f34'],STEM=['#6cc247','#3f8f34'],TEAL=['#33d3ab','#0f8a72'];
 const HEADS={
   pea(b){b.ball(['#a4e85c','#58b035'],[0,0,0],.33);b.add(new THREE.CylinderGeometry(.15,.17,.26,16,1,true),['#a4e85c','#58b035'],[.36,-.02,0],1,[0,0,-Math.PI/2]);b.add(RING,['#b6f06c','#62bb3a'],[.49,-.02,0],[.16,.16,.22],[0,Math.PI/2,0]);b.ball('#17351a',[.45,-.02,0],[.02,.14,.14]);b.eyes(.2,.17,.13,.085,true,'#17351a');
@@ -185,15 +185,60 @@ const HEADS={
     for(let i=0;i<5;i++)b.leaf(PEEL,[.1,.24,0],.32,.2,[0,i/5*TAU,-.2]);b.tube(STEM,[[.1,.24,0],[.1,.4,0],[.02,.52,0]],u=>.05-.015*u,6,7)}};
 const PINS={coffee(b){b.ball(['#9a5f36','#5e351a'],[0,0,0],[.15,.11,.11]);b.tube('#3a1d0c',[[-.14,.05,.01],[-.05,.112,-.02],[.05,.112,.02],[.14,.05,0]],.014,8,5);b.low('#ffffff',[.05,.1,.05],.018)},mint(b){for(let i=0;i<5;i++)b.leaf(['#d8fbff','#5cc9e8'],[0,0,0],.24,.15,[0,i/5*TAU,.45]);b.low('#ffffff',[0,.04,0],.05)},
   nettle(b){b.leaf(['#9be66a','#3f8f34'],[-.12,0,0],.34,.24,[0,0,.2]);for(let i=0;i<8;i++)b.add(CONE,'#fff3cf',[-.05+i%4*.07,.06,(i<4?-1:1)*.09],[.012,.09,.012],[(i<4?-1:1)*.9,0,0])},honey(b){b.add(CONE,['#ffb52e','#ffe89a'],[0,0,0],[.13,.24,.13],[0,0,-Math.PI/2-.4]);for(let i=0;i<5;i++){const a=i/5*TAU;b.low('#fff0a8',[.13,.05+Math.cos(a)*.1,Math.sin(a)*.1],[.03,.06,.05],[a,0,0])}}};
-function plantModel(id,turret){
-  const head=group([0,turret?.98:1.02,0],part('head-'+id,HEADS[id])),pin=group([-.1,.34,.42]);head.add(pin);const inner=group([0,0,0],head),root=group([0,0,0],inner);let feet=null,scarf=null;
-  if(turret)inner.add(part('mound',b=>{b.ball(['#8d5f3c','#5b3a22'],[0,0,0],[.5,.2,.5]);for(let i=0;i<9;i++){const a=i*2.4;b.low('#6e482b',[Math.cos(a)*.42,.05,Math.sin(a)*.42],[.1,.07,.09])}b.tube(STEM,[[0,.05,0],[-.09,.4,0],[-.02,.72,0],[0,.9,0]],u=>.095-.025*u,9,9);for(let i=0;i<4;i++)b.leaf(PEEL,[0,.17,0],.62,.36,[0,i/4*TAU+.6,.42])}));
-  else{inner.add(part('body',b=>{b.tube(STEM,[[0,.24,0],[-.08,.45,0],[-.05,.68,0],[0,.9,0]],u=>.15-.055*u,10,10);for(const s of[-1,1]){b.leaf(PEEL,[0,.55,s*.08],.55,.3,[s*.35,-s*1.25,.18])}b.leaf(PEEL,[-.08,.4,0],.42,.3,[0,Math.PI,-.1]);b.add(RING,['#ff5a4d','#c2262b'],[0,.76,0],[.17,.17,.3],[Math.PI/2,0,0])}));
-    scarf=part('scarf',b=>{for(const s of[-1,1])b.tube(['#ff5a4d','#c2262b'],[[0,0,s*.03],[-.2,-.04,s*.07],[-.42,-.16,s*.12]],u=>.045+.035*u,7,6)},[-.14,.76,0]);inner.add(scarf);
-    feet=[-1,1].map(s=>part('boot',b=>{b.add(ROD,['#e8a03c','#c97a22'],[0,.16,0],[.105,.24,.105]);b.add(RING,'#ffd27a',[0,.28,0],[.105,.105,.12],[Math.PI/2,0,0]);b.ball(['#e8a03c','#b9691a'],[.07,.06,0],[.19,.1,.12]);b.ball('#5a3312',[.07,.005,0],[.2,.035,.13])},[0,.02,s*.14]));inner.add(...feet)}
-  const muzzle=new THREE.Mesh(BALL,glow({color:'#fff7b0',transparent:true}));muzzle.userData.own=true;muzzle.position.set(.62,0,0);head.add(muzzle);let att='';
-  return{root,inner,head,feet,scarf,id,pinned(a){if(a!==att){att=a;pin.clear();if(a)pin.add(part('pin-'+a,PINS[a]))}},
-    tick(t,kick,look=0){head.position.x=-kick*.13;head.rotation.z=look+kick*.12;head.scale.set(1-kick*.1,1+kick*.07,1+kick*.07);head.position.y=(turret?.98:1.02)+Math.sin(t*2.4)*.018;pin.position.y=.34+Math.sin(t*3)*.03;pin.rotation.y=t*1.4;muzzle.scale.setScalar(.001+(id==='vine'?0:kick**2*.17));if(id==='corn'&&kick>.05)head.children[0].rotation.x+=.5}}}
+// a plant's head with its attachment and muzzle flash
+function plantHead(id){
+  const head=group([0,0,0],part('head-'+id,HEADS[id])),pin=group([-.1,.34,.42]);head.add(pin);const muzzle=new THREE.Mesh(BALL,glow({color:'#fff7b0',transparent:true}));muzzle.userData.own=true;muzzle.position.set(.62,0,0);head.add(muzzle);let att='';
+  return{head,pinned(a){if(a!==att){att=a;pin.clear();if(a)pin.add(part('pin-'+a,PINS[a]))}},
+    tick(t,kick){pin.position.y=.34+Math.sin(t*3)*.03;pin.rotation.y=t*1.4;muzzle.scale.setScalar(.001+(id==='vine'?0:kick**2*.17));if(id==='corn'&&kick>.05)head.children[0].rotation.x+=.5}}}
+function plantModel(id){
+  const q=plantHead(id),head=q.head,root=group([0,0,0],head,part('mound',b=>{b.ball(['#8d5f3c','#5b3a22'],[0,0,0],[.5,.2,.5]);for(let i=0;i<9;i++){const a=i*2.4;b.low('#6e482b',[Math.cos(a)*.42,.05,Math.sin(a)*.42],[.1,.07,.09])}b.tube(STEM,[[0,.05,0],[-.09,.4,0],[-.02,.72,0],[0,.9,0]],u=>.095-.025*u,9,9);for(let i=0;i<4;i++)b.leaf(PEEL,[0,.17,0],.62,.36,[0,i/4*TAU+.6,.42])}));
+  return{root,pinned:q.pinned,tick(t,kick){head.position.set(-kick*.13,.98+Math.sin(t*2.4)*.018,0);head.rotation.z=kick*.12;head.scale.set(1-kick*.1,1+kick*.07,1+kick*.07);q.tick(t,kick)}}}
+
+/* ---------- you: the farmer from the 2D game, holding one plant and carrying the others ---------- */
+const FACE=['#ffd9b0','#f0b184'],SHIRT=['#fff8e4','#e6d6b0'],DENIM=['#3f8ff0','#2260b8'],BOOT=['#c4672a','#8a4016'],WICKER=['#d9a55c','#a06f34'],HAIR=['#8a5230','#5f351c'];
+// a big leaf worn as a hat: a low crown, a wavy brim, a long tip in front and a short one behind; r runs from the middle to the edge
+const brim=(r,a)=>{const c=Math.cos(a),tip=Math.max(0,c)**7*.24+Math.max(0,-c)**7*.13,q=(.36+tip)*r,out=Math.max(0,(r-.62)/.38);return[c*q,.19*(1-Math.min(1,r/.66)**2.6)-.045*out*Math.abs(Math.sin(a))+out*(c>0?tip*.22:-tip*.5)+Math.sin(a*8)*.008*out,Math.sin(a)*q]};
+const HAT=(()=>{const p=[],ix=[],m=12,n=40;for(const s of[1,-1]){const o=p.length/3;for(let i=0;i<=m;i++)for(let j=0;j<=n;j++){const q=brim(i/m,j/n*TAU);p.push(q[0],q[1]-(s<0?.016:0),q[2])}
+  for(let i=0;i<m;i++)for(let j=0;j<n;j++){const a=o+i*(n+1)+j,b=a+1,c=a+n+1,d=c+1;s>0?ix.push(a,b,c,b,d,c):ix.push(a,c,b,b,c,d)}}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setIndex(ix);g.computeVertexNormals();return g})();
+const HOLD={h:1.02,side:.34,x:.46,y:.85,z:.3}; // where the plant is held: height and side in meters for the shots, x y z on the model
+function farmer(){
+  const TWIST=.5,LIMB=.33,LEG=.21,DOWN=V(0,-1,0),a=V(),n=V(),e=V(),g=V();
+  const torso=group([0,0,0],part('f-torso',b=>{
+    b.add(new THREE.LatheGeometry([[.001,.4],[.17,.41],[.225,.47],[.24,.56],[.232,.655],[.231,.66],[.215,.76],[.165,.86],[.085,.92],[.07,.98]].map(q=>new THREE.Vector2(...q)),20),(x,y)=>y<.658?(y<.5?DENIM[1]:DENIM[0]):y>.93?FACE[1]:y>.8?SHIRT[0]:SHIRT[1],[0,0,0],[.88,1,1.08]);
+    b.ball(DENIM,[.135,.7,0],[.085,.12,.13]);b.low('#2f78d6',[.2,.7,0],[.03,.05,.07]);for(const s of[-1,1]){b.tube(DENIM,[[.17,.78,s*.1],[.1,.885,s*.13],[-.05,.9,s*.13],[-.19,.74,s*.1],[-.215,.62,s*.07]],.026,12,6);b.low('#ffd23f',[.205,.775,s*.1],.026)}
+    b.tube(['#ff5a4d','#c2262b'],[[.12,.9,0],[.05,.915,.13],[-.1,.925,.1],[-.13,.925,0],[-.1,.925,-.1],[.05,.915,-.13],[.12,.9,0]],.034,18,7);b.leaf(['#ff5a4d','#c2262b'],[.12,.9,0],.17,.17,[0,0,-1.25])}),
+    part('f-basket',b=>{b.add(new THREE.CylinderGeometry(.21,.16,.34,16,5),(x,y,z)=>(Math.round(y*14)+Math.round(Math.atan2(z,x)*2.55))%2?WICKER[0]:WICKER[1],[-.31,.62,0],[.72,1,1]);b.add(RING,WICKER[0],[-.31,.79,0],[.152,.21,.13],[Math.PI/2,0,0]);b.add(RING,WICKER[1],[-.31,.47,0],[.122,.17,.12],[Math.PI/2,0,0]);b.ball('#5b3a22',[-.31,.77,0],[.14,.03,.19])}));torso.rotation.y=-TWIST;
+  const head=group([.02,1.1,0],part('f-head',b=>{b.ball(FACE,[0,.04,0],[.215,.225,.225]);b.ball(HAIR,[-.045,.075,0],[.205,.215,.232]);for(let i=0;i<7;i++){const q=(i-3)*.42;b.low(HAIR,[-.12-Math.cos(q)*.075,-.07,Math.sin(q)*.2],[.07,.09,.07])}
+    for(const s of[-1,1]){b.low(FACE,[.0,.02,s*.222],[.045,.06,.03]);b.ball('#ffffff',[.17,.05,s*.085],[.045,.062,.052]);b.low('#3a2212',[.203,.047,s*.083],[.022,.04,.031]);b.low('#ffffff',[.221,.066,s*.083-.01],.01);b.low(HAIR,[.187,.128,s*.088],[.03,.016,.055],[s*.12,0,0]);b.low('#ff9d86',[.168,-.035,s*.13],[.03,.026,.04])}
+    b.low('#f5ae82',[.222,.005,0],[.04,.034,.036]);b.tube('#a2482f',[[.19,-.065,-.055],[.206,-.085,0],[.19,-.065,.055]],.011,8,5)}),
+    part('f-hat',b=>{b.add(HAT,(x,y,z)=>y>.12?'#c4ef5e':y>.02?'#a4dc45':Math.hypot(x,z)>.33?'#6fae2c':'#8fcb3a');const vein=(pts,r)=>b.tube('#e0fa9a',pts.map(([u,a])=>{const q=brim(u,a);return[q[0],q[1]+.004,q[2]]}),u=>r*(1-u*.6),12,5);
+      vein([[0,0],[.3,0],[.62,0],[.8,0],[1,0]],.014);vein([[0,Math.PI],[.3,Math.PI],[.62,Math.PI],[.8,Math.PI],[1,Math.PI]],.014);for(const s of[-1,1])for(const[u,a]of[[.05,2.3],[.05,1.55],[.3,.75]])vein([[u,s*a*.5],[.45,s*a*.85],[.7,s*a],[.94,s*a]],.009);
+      b.tube(STEM,[[-.02,.17,0],[-.05,.27,0],[-.13,.33,.02]],u=>.032-.008*u,7,7)},[-.015,.165,0]));head.children[1].rotation.z=.1;
+  // two bones each; the joint between them is worked out from where the hand or foot is
+  const bone=(k,c,len,r,end)=>part(k,b=>{b.tube(c,[[0,.02,0],[0,-len*.5,0],[0,-len,0]],u=>r*(1-u*.16),5,9);b.low(c.length?c[1]:c,[0,0,0],r*1.02);end?.(b,len)});
+  const hand=(b,l)=>{b.ball(FACE,[0,-l-.01,0],[.068,.075,.07]);for(let i=0;i<3;i++)b.low(FACE[0],[.052,-l-.035,(i-1)*.04],[.035,.026,.022])},cuff=(b,l)=>b.add(RING,SHIRT[0],[0,-l*.93,0],[.066,.066,.1],[Math.PI/2,0,0]);
+  const arms=[-1,1].map(s=>({s,at:V(-Math.sin(TWIST)*s*.235,.815,Math.cos(TWIST)*s*.235),up:bone('f-arm',SHIRT,LIMB,.072,cuff),low:bone('f-fore',FACE,LIMB,.05,hand)}));
+  const legs=[-1,1].map(s=>({s,at:V(-Math.sin(.25)*s*.11,.45,Math.cos(.25)*s*.11),up:bone('f-thigh',DENIM,LEG,.1),low:bone('f-shin',DENIM,LEG,.088,(b,l)=>b.add(RING,'#8fc0ff',[0,-l*.86,0],[.078,.078,.12],[Math.PI/2,0,0])),
+    boot:part('f-boot',b=>{b.add(ROD,BOOT,[0,.13,0],[.088,.17,.088]);b.add(RING,'#e09250',[0,.21,0],[.088,.088,.11],[Math.PI/2,0,0]);b.ball(BOOT,[.06,.06,0],[.165,.085,.1]);b.ball('#4a2410',[.055,.012,0],[.172,.03,.108])})}));
+  function reach(q,to,len,px,py,pz){a.subVectors(to,q.at);const d=Math.min(a.length(),len*1.998);n.copy(a).normalize();e.set(px,py,pz).addScaledVector(n,-(px*n.x+py*n.y+pz*n.z)).normalize().multiplyScalar(Math.sqrt(len*len-d*d/4)).addScaledVector(n,d/2);
+    q.up.position.copy(q.at);q.low.position.copy(q.at).add(e);q.up.quaternion.setFromUnitVectors(DOWN,a.copy(e).normalize());q.low.quaternion.setFromUnitVectors(DOWN,a.copy(n).multiplyScalar(d).sub(e).normalize())}
+  // every plant sits on the same handle: a bent stem wrapped in twine
+  const gun=group([0,0,0],part('f-handle',b=>{b.tube(STEM,[[.16,-.06,0],[.06,-.17,0],[-.12,-.2,0],[-.3,-.15,0],[-.42,-.04,0]],u=>.05+.012*Math.sin(u*9),14,9);for(const[x,y]of[[-.3,-.15],[-.33,-.125],[.09,-.145]])b.add(RING,'#d9b070',[x,y,0],[.056,.056,.05],[0,Math.PI/2,0]);b.leaf(PEEL,[-.4,-.06,0],.24,.16,[.5,Math.PI-.4,.5]);b.leaf(PEEL,[-.4,-.06,0],.22,.15,[-.5,Math.PI+.5,.3])}));
+  const plants=PLANTS.map(p=>{const q=plantHead(p.id);q.head.visible=false;q.head.position.set(.2,.07,0);gun.add(q.head);return q});
+  // the plants you own but are not holding look out of the basket
+  const packed=PLANTS.map(p=>{const m=part('head-'+p.id,HEADS[p.id]);const c=m.clone();c.castShadow=false;c.visible=false;torso.add(c);return c});
+  const inner=group([0,0,0],torso,head,gun,...arms.flatMap(q=>[q.up,q.low]),...legs.flatMap(q=>[q.up,q.low,q.boot])),root=group([0,0,0],inner);let sel=-1,swap=0;
+  return{root,inner,gun,plants,packed,
+    // walk: step phase; run: 0 to 1; fw and sd: speed forward and to the right; look: how far up the plant points
+    tick(id,att,t,dt,{walk,run,fw,sd,kick,look}){
+      if(id!==sel){sel=id;swap=1;plants.forEach((q,i)=>q.head.visible=i===id)}swap=Math.max(0,swap-dt*5);const q=plants[id],bob=Math.abs(Math.sin(walk))*.05*run,sway=Math.sin(walk)*.05*run;
+      let k=0;const list=[];PLANTS.forEach((p,i)=>{packed[i].visible=!!G.own[i]&&i!==id;if(packed[i].visible)list.push(packed[i])});
+      for(const m of list){const row=k%2,c=k>>1,w=Math.ceil(list.length/2)-1;m.position.set(-.27-row*.09,.93-row*.05+Math.sin(t*3+k*2)*.008+bob*.3,(c-w/2)*.15+(row?.03:-.03));m.rotation.set((c-w/2)*.2,Math.PI,.25+Math.sin(t*2.3+k)*.05);m.scale.setScalar(.34);k++}
+      torso.rotation.x=sway*.6;head.position.y=1.1+Math.sin(t*2.2)*.006;head.rotation.set(-sway*.5,0,look*.6-.04);
+      gun.position.set(HOLD.x-kick*.1,HOLD.y+Math.sin(t*2.2+.6)*.008-bob*.4-swap*.25,HOLD.z);gun.rotation.set(sway*.5,0,look+kick*.13-swap*.7);q.pinned(att);q.tick(t,kick);q.head.scale.set(.74*(1-kick*.1),.74*(1+kick*.07),.74*(1+kick*.07));
+      for(const m of arms){m.s>0?g.set(-.2,-.185,0):g.set(.03,-.19,-.03);g.applyEuler(gun.rotation).add(gun.position);reach(m,g,LIMB,-.35,-1,m.s*.75)}
+      const v=Math.hypot(fw,sd)||1;legs.forEach((m,i)=>{const w=walk+i*Math.PI,s=Math.cos(w)*.21*run;m.boot.position.set(m.at.x*.6+s*fw/v,.02+Math.max(0,Math.sin(w))*.17*run-bob,m.s*.125+s*sd/v);m.boot.rotation.z=-Math.sin(w+.6)*.35*run*(fw<0?-1:1);g.copy(m.boot.position);g.y+=.13;reach(m,g,LEG,1,.15,m.s*.12)})}}}
 const nutGeo=k=>part('nut'+k,b=>{b.ball(['#d59a58','#9a5f2c'],[0,.62,0],[.44,.62,.48]);b.ball('#e2b070',[-.02,1.06,0],[.3,.2,.32]);b.eyes(.36,.76,.15,.1,false,'#2f1a08');b.low('#5a3312',[.43,.52,0],[.03,.035,.13]);for(const s of[-1,1])b.tube('#83501f',[[.3,1.0,s*.2],[.42,.7,s*.28],[.34,.3,s*.26]],.016,8,5);
   if(k==='spiky')for(let i=0;i<26;i++){const a=i*2.4,y=.15+i/26*.95,q=Math.sqrt(Math.max(.05,1-((y-.62)/.64)**2)),n=V(Math.cos(a)*q,(y-.62)*1.2,Math.sin(a)*q).normalize();if(Math.cos(a)>.75&&y>.4&&y<.95)continue;b.add(CONE,'#ff7a2e',[Math.cos(a)*q*.46,y,Math.sin(a)*q*.5],[.05,.24,.05],new THREE.Quaternion().setFromUnitVectors(UP,n))}});
 const LOBS={cherry(b){for(const s of[-1,1]){b.ball(['#ff5a6a','#c2182f'],[0,0,s*.17],.2);b.eyes(.16,.05,.07,.045,true,DARK,s*.17);b.tube(STEM,[[0,.17,s*.17],[-.02,.38,s*.07],[0,.46,0]],.02,6,5)}b.leaf(PEEL,[0,.46,0],.3,.18,[0,.6,.2])},frost(b){b.ball(['#c9fbff','#58c4e6'],[0,0,0],.23);for(let i=0;i<9;i++){const a=i*2.4;b.leaf(['#eaffff','#6fd2ec'],[0,-.1,0],.4,.32,[0,a,1.1-(i%3)*.25])}},
@@ -256,7 +301,7 @@ const foes=new Map(),turrets=new Map(),nuts=new Map(),lobs=new Map(),spare={},dy
 function sync(map,list,key,make,place,gone){for(const q of list){let m=map.get(q);if(!m){const k=key(q);m=spare[k]?.pop()||make(q);m.key=k;map.set(q,m);scene.add(m.root);m.root.visible=true;m.root.scale.setScalar(1);m.mat=null;m.fresh=true}m.seen=tick;place(q,m);m.fresh=false}
   for(const[q,m]of map)if(m.seen!==tick){map.delete(q);if(gone)gone(q,m);else free(m)}}
 const free=m=>{scene.remove(m.root);(spare[m.key]||=[]).push(m)};
-const heroes=PLANTS.map(p=>{const m=plantModel(p.id);m.root.visible=false;m.root.scale.setScalar(1.12);scene.add(m.root);return m});
+const hero=farmer();hero.root.visible=false;hero.root.scale.setScalar(1.12);scene.add(hero.root);
 
 /* ---------- viewpoint and aiming ---------- */
 const view={late:0,warm:0,yaw:-Math.PI/2,pitch:-.12,x:0,z:0,back:3.9,hero:null,aimH:.9,aimD:10,locked:false,lostAt:-1e9,mark:0,target:null},dir=V(),eye=V();
@@ -294,11 +339,11 @@ function world(dt){
   stateTex.needsUpdate=true;U.uT.value=calm?0:t;U.uHero.value.set(PX(p.x),0,PZ(p.y));flowerT-=dt;if(flowerT<=0){flowerT=.3;flowers()}
   mill.rotation.z=t*.5;if(!calm)sky.material.uniforms.time.value+=dt;
   // you
-  const id=G.sel,h=heroes[id],hx=PX(p.x),hz=PZ(p.y),sp=Math.hypot(p.vx,p.vy)/218;heroes.forEach((m,i)=>m.root.visible=i===id&&G.mode!=='dead'&&!(p.inv>0&&p.roll<=0&&Math.sin(t*40)>.2));
-  h.root.position.set(hx,0,hz);h.face=turn(h.face??p.face,p.face,1-Math.exp(-dt*24));h.root.rotation.y=-h.face;h.pinned(G.att[PLANTS[id].id]);h.tick(t,p.kick,clamp(Math.atan2(view.aimH-1.1,view.aimD),-.5,.5));
-  const w=p.walk*2.4,run=Math.min(1,sp);h.feet.forEach((f,i)=>{const a=w+i*Math.PI;f.position.x=Math.cos(a)*.2*run;f.position.y=.02+Math.max(0,Math.sin(a))*.17*run;f.rotation.z=Math.sin(a)*.4*run});
-  const c=Math.cos(h.face),s=Math.sin(h.face),fw=(p.vx*c+p.vy*s)/218,sd=(-p.vx*s+p.vy*c)/218;h.inner.position.y=Math.abs(Math.sin(w))*.05*run;h.scarf.rotation.set(Math.sin(t*7)*.18*run,Math.sin(t*5)*.25,-.25-.75*run*Math.max(0,fw)+Math.sin(t*9)*.1);
-  if(p.roll>0){dv.set(sd,0,-fw).normalize();h.inner.quaternion.setFromAxisAngle(dv,(1-p.roll/.26)*TAU);dv.set(0,.62,0).applyQuaternion(h.inner.quaternion);h.inner.position.set(-dv.x,.62-dv.y,-dv.z)}
+  const id=G.sel,h=hero,hx=PX(p.x),hz=PZ(p.y),sp=Math.hypot(p.vx,p.vy)/218;h.root.visible=G.mode!=='dead'&&!(p.inv>0&&p.roll<=0&&Math.sin(t*40)>.2);
+  h.root.position.set(hx,0,hz);h.face=turn(h.face??p.face,p.face,1-Math.exp(-dt*24));h.root.rotation.y=-h.face;
+  const w=p.walk*2.4,run=Math.min(1,sp);
+  const c=Math.cos(h.face),s=Math.sin(h.face),fw=(p.vx*c+p.vy*s)/218,sd=(-p.vx*s+p.vy*c)/218;h.inner.position.y=Math.abs(Math.sin(w))*.05*run;h.tick(id,G.att[PLANTS[id].id],t,dt,{walk:w,run,fw,sd,kick:p.kick,look:clamp(Math.atan2(view.aimH-HOLD.h,view.aimD),-.5,.5)});
+  if(p.roll>0){dv.set(sd,0,-fw).normalize();h.inner.quaternion.setFromAxisAngle(dv,(1-p.roll/.26)*TAU);dv.set(0,.68,0).applyQuaternion(h.inner.quaternion);h.inner.position.set(-dv.x,.68-dv.y,-dv.z)}
   else{h.inner.position.x=h.inner.position.z=0;h.inner.rotation.set(clamp(sd,-1,1)*.13,0,-clamp(fw,-1,1)*.12)}
   shells.forEach((m,i)=>{m.visible=p.shell>0&&G.mode!=='dead';const a=t*1.6+i/3*TAU,k=.3+.25*p.shell/40;m.position.set(hx+Math.cos(a)*.62,.5,hz+Math.sin(a)*.62);m.rotation.y=-a;m.scale.setScalar(k)});
   // pests and fungi
@@ -310,11 +355,11 @@ function world(dt){
     (f,m)=>{if(f.dead){m.t=0;wear(m,HIT);dying.push(m)}else free(m)});
   for(let i=dying.length-1;i>=0;i--){const m=dying[i],k=(m.t+=dt/.22),q=1+k*.35;if(k>=1){dying.splice(i,1);free(m)}else m.root.scale.set(m.root.scale.x*(1+dt*2.5),m.root.scale.y*(1-dt*9),m.root.scale.z*(1+dt*2.5))}
   // turrets and Wall-nuts
-  sync(turrets,G.turrets,q=>'turret-'+q.k,q=>plantModel(q.k,true),(q,m)=>{m.grow=m.fresh?0:Math.min(1,m.grow+dt*5);m.last??=q.cd;const shot=(q.k==='pea'||q.k==='corn')&&q.cd>m.last+.02;m.last=q.cd;m.kick=shot?1:Math.max(0,(m.kick||0)-dt*8);m.root.position.set(PX(q.x),0,PZ(q.y));m.face=turn(m.face||0,q.k==='pea'||q.k==='corn'?q.a:t*.4,1-Math.exp(-dt*12));m.root.rotation.y=-m.face;m.root.scale.setScalar((.3+.7*m.grow)*(1+.12*Math.sin(m.grow*Math.PI)));m.pinned(G.att[q.k]);m.tick(t+q.x,m.kick);wear(m,q.flash>0?HIT:SKIN);
+  sync(turrets,G.turrets,q=>'turret-'+q.k,q=>plantModel(q.k),(q,m)=>{m.grow=m.fresh?0:Math.min(1,m.grow+dt*5);m.last??=q.cd;const shot=(q.k==='pea'||q.k==='corn')&&q.cd>m.last+.02;m.last=q.cd;m.kick=shot?1:Math.max(0,(m.kick||0)-dt*8);m.root.position.set(PX(q.x),0,PZ(q.y));m.face=turn(m.face||0,q.k==='pea'||q.k==='corn'?q.a:t*.4,1-Math.exp(-dt*12));m.root.rotation.y=-m.face;m.root.scale.setScalar((.3+.7*m.grow)*(1+.12*Math.sin(m.grow*Math.PI)));m.pinned(G.att[q.k]);m.tick(t+q.x,m.kick);wear(m,q.flash>0?HIT:SKIN);
     if(q.k==='melon'||q.k==='vine'){const r=hoops.get();r.position.set(PX(q.x),.06,PZ(q.y));r.scale.setScalar((q.k==='melon'?150:145)*S);r.material.color.set(q.k==='melon'?'#d8f3ff':'#a9f5df');r.material.opacity=.4}});
   sync(nuts,G.walls,()=>'nut'+(G.perk.spiky?'spiky':''),()=>({root:group([0,0,0],nutGeo(G.perk.spiky?'spiky':''))}),(q,m)=>{if(m.fresh){m.pop=0;m.face=Math.atan2(q.y-p.y,q.x-p.x)}m.pop=Math.min(1,m.pop+dt*6);const k=q.hp/q.max,s=.85+.15*k;m.root.position.set(PX(q.x),0,PZ(q.y));m.root.rotation.set(q.flash>0?rnd(-.08,.08):0,-m.face,(1-k)*.22);m.root.scale.set(s*1.18,(s-.1*(1-k))*m.pop*1.18+.01,s*1.18);wear(m,q.flash>0?HIT:SKIN)});
   // shots; each one flies toward the height you aimed at
-  for(const q of G.shots){if(q._s===undefined){const mine=Math.hypot(q.x-p.x,q.y-p.y)<44;q._h=mine?1.12:1;q._s=mine?(view.aimH-1.12)/Math.max(1.5,view.aimD):-.03;q._x=q.x;q._y=q.y}const d=Math.hypot(q.x-q._x,q.y-q._y)*S,y=Math.max(.12,q._h+q._s*d),x=PX(q.x),z=PZ(q.y);
+  for(const q of G.shots){if(q._s===undefined){const mine=Math.hypot(q.x-p.x,q.y-p.y)<44;q._h=mine?HOLD.h:1;q._s=mine?(view.aimH-HOLD.h)/Math.max(1.5,view.aimD):-.03;q._x=q.x;q._y=q.y;q._o=mine?HOLD.side:0;q._m=Math.max(1.5,view.aimD)}const d=Math.hypot(q.x-q._x,q.y-q._y)*S,y=Math.max(.12,q._h+q._s*d),v=Math.hypot(q.vx,q.vy)||1,side=(q._o||0)*Math.max(0,1-d/(q._m||1)),x=PX(q.x)-q.vy/v*side,z=PZ(q.y)+q.vx/v*side;
     if(q.k==='needle'){dv.set(q.vx,q._s*760,q.vy).normalize();sw.needle.put(x,y,z,.035,'#fff6d8',QU.setFromUnitVectors(UP,dv),.55)}else{const corn=q.k==='corn';sw.pea.put(x,y,z,corn?.13:.18,corn?'#ffd23f':'#a8ee4a');sw.halo.put(x-q.vx*S*.016,y,z-q.vy*S*.016,corn?.11:.16,corn?'#fff0a0':'#d6ff9a')}}
   for(const q of G.balls){const x=PX(q.x),z=PZ(q.y),y=.75+Math.sin(t*8+q.x)*.05,r=(q.r+2)*S;sw.ball.put(x,y,z,r*.72,'#ff8af0');sw.halo.put(x,y,z,r*1.35,'#a83fe0')}
   for(const q of G.zones){const r=q.r*S,x=PX(q.x),z=PZ(q.y),f=Math.min(1,q.t*1.5);if(q.k==='flame'){for(let i=0;i<20;i++){const a=i*2.4,d=r*.92*Math.sqrt(i/20),k=(.55+.35*Math.sin(t*11+i*2.1))*f;sw.fire.put(x+Math.cos(a)*d,0,z+Math.sin(a)*d,.6*f,'#ffffff',ZERO,k*1.2)}}
@@ -322,7 +367,7 @@ function world(dt){
   // things thrown in an arc, and where they will land
   sync(lobs,G.lobs,q=>'lob-'+q.k,q=>({root:group([0,0,0],part('lob-'+q.k,LOBS[q.k]))}),(q,m)=>{const pod=q.k==='pod';m.root.position.set(PX(lerp(q.x0,q.x1,q.t)),lerp(pod?3:1.1,.2,q.t)+Math.sin(q.t*Math.PI)*(pod?5.5:2.6),PZ(lerp(q.y0,q.y1,q.t)));m.root.rotation.set(q.t*7,q.t*3,q.t*5);const a=marks.get();a.position.set(PX(q.x1),.07,PZ(q.y1));a.scale.setScalar(q.r*S*(pod?.25+.75*q.t:1));a.material.color.set(pod?'#ff1f3d':'#ffffff');a.material.opacity=pod?.42:.12;const b=hoops.get();b.position.set(PX(q.x1),.08,PZ(q.y1));b.scale.setScalar(q.r*S);b.material.color.set(pod?'#ff1f3d':'#ffffff');b.material.opacity=.85});
   for(const q of G.rings){const m=rings.get(),k=.35+.65*Math.sqrt(q.t);m.position.set(PX(q.x),.12,PZ(q.y));m.scale.setScalar(q.r*S*k);m.material.color.set(q.c);m.material.opacity=1-q.t;if(q.r<900){const b=booms.get();b.position.set(PX(q.x),.3,PZ(q.y));b.scale.setScalar(q.r*S*k*.8);b.scale.y*=.75;b.material.color.set(q.c);b.material.opacity=.5*(1-q.t)**1.5}}
-  for(const q of G.beams){const m=beams.get(),y=view.aimH-1.12;m.position.set(PX(q.x),1.12,PZ(q.y));m.rotation.set(0,-q.a,0);m.children.forEach(b=>{b.scale.set(15,1-q.t*.8,1-q.t*.8);b.rotation.z=Math.atan2(y,Math.max(2,view.aimD));b.material.opacity=b.userData.a*(1-q.t)})}
+  for(const q of G.beams){const m=beams.get(),y=view.aimH-HOLD.h;m.position.set(PX(q.x)-Math.sin(q.a)*HOLD.side,HOLD.h,PZ(q.y)+Math.cos(q.a)*HOLD.side);m.rotation.set(0,-q.a+Math.atan2(HOLD.side,Math.max(2,view.aimD)),0);m.children.forEach(b=>{b.scale.set(15,1-q.t*.8,1-q.t*.8);b.rotation.z=Math.atan2(y,Math.max(2,view.aimD));b.material.opacity=b.userData.a*(1-q.t)})}
   for(const q of G.swipes){const m=whips.get();m.position.set(hx,.95,hz);m.rotation.set(0,-(q.a-1.25+q.t*2.5),0);m.scale.setScalar(Math.min(1,q.t*6+.3))}
   for(const q of G.seeds){const m=seeds.get(),x=PX(q.x),z=PZ(q.y);m.position.set(x,.5+Math.sin(t*3+q.x)*.09,z);m.rotation.y=t*2+q.x;m.scale.setScalar(q.t<3&&Math.sin(t*18)>0?.8:1.35);sw.halo.put(x,m.position.y,z,.33,'#ffe066')}
   // specks and leaves get their own height and gravity here
@@ -376,7 +421,7 @@ function timed(sc,n){const g=gl.getContext(),go=()=>{gl.render(sc,camera);g.read
 function watch(ms){if(ms>200||document.hidden||view.warm-->0)return;slow+=ms;if(++count<60)return;const a=slow/count;slow=count=0;if(a>SLOW_MS&&quality<LEVELS.length-1&&drawTime(3)>12){if(++view.late>1){view.late=0;quality++;resize()}}else view.late=0}
 resize();
 // build every model and shader now, so nothing stutters the first time it appears
-{const keep=[];for(const k in FOE3)for(let t=0;t<(k==='king'?1:3);t++){const[m,d]=FOE_COL[k][t],q=FOE3[k](m,d,t);q.key=k+t;keep.push(q);scene.add(q.root)}for(const p of PLANTS){const q=plantModel(p.id,true);q.key='turret-'+p.id;keep.push(q);scene.add(q.root)}
+{const keep=[];for(const k in FOE3)for(let t=0;t<(k==='king'?1:3);t++){const[m,d]=FOE_COL[k][t],q=FOE3[k](m,d,t);q.key=k+t;keep.push(q);scene.add(q.root)}for(const p of PLANTS){const q=plantModel(p.id);q.key='turret-'+p.id;keep.push(q);scene.add(q.root)}
   for(const k in LOBS)geo('lob-'+k,LOBS[k]);for(const k in PINS)geo('pin-'+k,PINS[k]);for(const q of[beams,whips,seeds,rings]){q.start();q.get()}await gl.compileAsync(scene,camera);for(const q of keep)free(q);for(const q of[beams,whips,seeds,rings]){q.start();q.end()}
   // then pick the most detail this computer can draw quickly
   // The first pictures are slow because shaders and shadows are still being set up, so warm up first, and only believe a slow result that repeats.
@@ -385,4 +430,4 @@ return{
   on(v){view.on=v;canvas.style.display=v?'block':'none';if(v){resize();view.hero=null;view.warm=60;slow=count=0}else free2()},
   mode(m){if(m==='play'){lock();setTimeout(()=>view.tried=true,600)}else free2()},
   draw(c,dt){world(dt);overlay(c,dt)},aim,steer,look,lock,resize,watch,view,justLost:()=>performance.now()-view.lostAt<250,
-  eye:()=>eye,test:{drawTime,scene,camera,gl,foes,heroes,render:()=>gl.render(scene,camera),info:()=>({...gl.info.render,quality,level:LEVELS[quality].name,boot}),setQuality(q){quality=q;resize()}}}};
+  eye:()=>eye,test:{drawTime,scene,camera,gl,foes,hero,render:()=>gl.render(scene,camera),info:()=>({...gl.info.render,quality,level:LEVELS[quality].name,boot}),setQuality(q){quality=q;resize()}}}};

@@ -17,3 +17,8 @@ window.farm3d=async(level,{x=1060,y=330,yaw=-1.45,pitch=-.1}={})=>{const o=overg
   G.balls.push({x:1130,y:160,vx:0,vy:0,r:10,life:2});G.shots.push({k:'pea',x:1050,y:260,vx:0,vy:-1,r:6,life:2,_h:1.1,_s:0,_x:1050,_y:260});const v=o.V3.view;await new Promise(r=>setTimeout(r,200));v.yaw=yaw;v.pitch=pitch;await new Promise(r=>setTimeout(r,1400));return JSON.stringify(o.V3.test.info())};
 // Test helper: drawing time at every level of detail.
 window.levels3d=(n=8)=>{const v=overgrowth.V3,t=v.test,was=t.info().quality,out=[];for(let q=0;q<9;q++){try{t.setQuality(q)}catch(e){break}t.render();for(let i=0;i<4;i++)t.drawTime(1);out.push(q+': '+t.drawTime(n).toFixed(1)+' ms')}t.setQuality(was);return out};
+// Test helper: look at the farmer up close. turn is the side you see (0 is from behind); spot is an optional animation state.
+window.farmer3d=async(plant,turn=0,{own=true,walk=0,run=0,kick=0,roll=0,att='',up=.25,d=7,fov=17}={})=>{const o=overgrowth,G=o.G,v=o.V3||(await pose3d([]),o.V3);if(G.mode!=='pause')await pose3d([]);G.foes=[];const p=G.p;p.x=1000;p.y=800;G.sel=plant;G.own.fill(own);G.att[o.PLANTS[plant].id]=att;document.getElementById('pause').hidden=true;
+  const draw=v._draw||=v.draw;p.face=-Math.PI/2;v.view.yaw=-Math.PI/2;v.view.pitch=0;p.walk=walk/2.4;p.vx=0;p.vy=-218*run;p.kick=kick;p.roll=roll;
+  v.draw=(c,dt)=>{draw(c,dt);const cam=v.test.camera,a=Math.PI/2+turn,x=(p.x-1000)/40,z=(p.y-700)/40;cam.fov=fov;cam.updateProjectionMatrix();cam.position.set(x+Math.cos(a)*d,.95+d*up,z+Math.sin(a)*d);cam.lookAt(x,.88,z);v.test.render()};await new Promise(r=>setTimeout(r,700))};
+window.farmer3dOff=()=>{const v=overgrowth.V3;if(v._draw)v.draw=v._draw;delete v._draw};

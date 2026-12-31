@@ -2,8 +2,8 @@
 
 A cartoon shooter where pests and fungi attack your farm and your weapons are plants. It comes in two versions with the same rules:
 
-- **3D:** you are the plant, seen from behind, with a crosshair in the middle of the screen.
-- **2D:** you carry the plants, seen from above.
+- **3D:** you are the farmer, seen from behind, with a crosshair in the middle of the screen. You hold one plant, and the others you own ride in the basket on your back.
+- **2D:** the same farmer and plants, seen from above.
 
 **Play it here: https://ririqt.github.io/overgrowth/** (you need a computer with a keyboard and mouse)
 
