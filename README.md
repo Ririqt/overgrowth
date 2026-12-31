@@ -5,7 +5,9 @@ A cartoon shooter where pests and fungi attack your farm and your weapons are pl
 - **3D:** you are the plant, seen from behind, with a crosshair in the middle of the screen.
 - **2D:** you carry the plants, seen from above.
 
-To play, download `index.html` and `view3d.js` into the same folder and open `index.html` in a desktop browser. There is nothing to install. The 3D version needs an internet connection, because it loads the [Three.js](https://threejs.org) library.
+**Play it here: https://ririqt.github.io/overgrowth/** (you need a computer with a keyboard and mouse)
+
+To play from your own copy, download `index.html` and `view3d.js` into the same folder and open `index.html` in a desktop browser. There is nothing to install. The 3D version needs an internet connection, because it loads the [Three.js](https://threejs.org) library.
 
 ## How to play
 
