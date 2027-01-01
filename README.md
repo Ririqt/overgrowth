@@ -2,7 +2,7 @@
 
 A cartoon shooter where pests and fungi attack your farm and your weapons are plants. It comes in two versions with the same rules:
 
-- **3D:** you are the farmer, seen from behind, with a crosshair in the middle of the screen. You hold one plant, and the others you own ride in the basket on your back.
+- **3D:** you are the farmer, seen from behind, with a crosshair in the middle of the screen. You hold one plant, and the others you own ride in the pack on your back. The farm looks like a real one: low sun, fog, mud, and pests without cartoon faces.
 - **2D:** the same farmer and plants, seen from above.
 
 **Play it here: https://ririqt.github.io/overgrowth/** (you need a computer with a keyboard and mouse)
@@ -56,7 +56,7 @@ When a run ends you see the farm change wave by wave, and **Copy Result Card** c
 
 The rules, menus, sound and 2D art are in `index.html`. The 3D models, farm, viewpoint and effects are in `view3d.js`, which draws the same live game. All art and sound is made in code. The numbers that set the difficulty are together near the top of the script, under "tuning".
 
-To add an enemy, add a row to `FOES`, its three tier colors to `FOE_COL`, a drawing to `FOE_ART`, a model to `FOE3` in `view3d.js`, and a count to the waves in `WAVES` where it should appear. It gets its stronger tiers and its place in the endless waves automatically.
+To add an enemy, add a row to `FOES`, its three tier colors to `FOE_COL`, a drawing to `FOE_ART`, a model to `FOE3` and its 3D colors to `FOE_COL3` in `view3d.js`, and a count to the waves in `WAVES` where it should appear. It gets its stronger tiers and its place in the endless waves automatically.
 
 To check a change, run `node test/serve.js`, open http://localhost:4173, and load `/rules.js`, `/rules3d.js` or `/bot.js` on the page:
 

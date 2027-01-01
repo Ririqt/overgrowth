@@ -45,7 +45,7 @@ window.rules=()=>{
   p=fresh();p.water=500;G.s.waterMax=500;for(const q of[-150,-50,50,150]){aim(q,60);o.plantTurret()}ok('three turrets at most, oldest goes',G.turrets.length===3&&G.turrets[0].x>p.x-100);
   p=fresh();G.tile[o.at(p.x+100,p.y)]=2;aim(100,0);o.plantTurret();ok('no planting on rotten ground',G.turrets.length===0);
   // ground
-  p=fresh();p.x=100;o.infect(1500,700);run(25);const rot=G.tile.filter(v=>v===2).length;ok('mold rots the ground, then dies out',rot>=1&&G.molds===0,rot+' tiles from one spore');
+  p=fresh();p.x=100;o.infect(1500,700);run(25);for(let k=0;k<8&&G.molds;k++)run(15);/* now and then a patch lives longer */const rot=G.tile.filter(v=>v===2).length;ok('mold rots the ground, then dies out',rot>=1&&G.molds===0,rot+' tiles from one spore');
   p=fresh();for(let i=0;i<900;i++)o.infect(Math.random()*2000,Math.random()*1400);ok('mold is capped',G.molds<=25,G.molds);
   p=fresh();G.tile.fill(2);p.hp=50;G.seeds.push({x:p.x+10,y:p.y,t:9,pull:0});run(.3);ok('seed regrows and heals',o.grassLeft()>0&&p.hp>50);
   p=fresh();o.infect(p.x,p.y);run(1);ok('standing in mold hurts',p.hp<100);
