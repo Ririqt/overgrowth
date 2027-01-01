@@ -1,6 +1,6 @@
 # Overgrowth on Roblox, First Playable Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** One to four Roblox players defend one farm through waves 1 to 3 with two plants, pick cards, and help each other up.
 
@@ -65,13 +65,13 @@
 - `Numbers.waveHp(wave: number): number`, `Numbers.scaled(count: number, by: number): number`
 - test helper `check(name: string, ok: boolean, note: any?)` passed to each test file: `return function(check) ... end`
 
-- [ ] **Step 1:** With the owner's OK, download `luau-windows.zip` (3.3 MB) from `github.com/luau-lang/luau/releases/tag/0.751` into its own new folder in the scratchpad. Check sha256 `07381c4c45006cbf4e26082729163ad89a7dea41430430c5dbb1322ab99e1752` before unpacking. Run `luau --help`; expected: usage text.
-- [ ] **Step 2:** Write `roblox/test/numbers.js`: it reads the tables from `index.html`, runs the test tool to print the same fields from `Numbers.luau`, and fails on any difference in: `pea` and `corn` cost and cd; `aphid` and `puff` hp, speed, r, dmg, pack; all `TIERS`; `waveHp(1..8)`. Aphid and puffball counts in waves 1 to 3 must be 7/0, 8/2, 9/4.
-- [ ] **Step 3:** Run `node roblox/test/numbers.js`; expected: fails, no `Numbers.luau`.
-- [ ] **Step 4:** Write `Numbers.luau`. `BOOSTS` holds `thorns`, `sap`, `bark`, `roots`, `boots` with the names and values from `UPS` in `index.html` (4 of each at most). `scaled` is `math.floor(count*by+.5)`; `scaled(7,1.5)` is 11.
-- [ ] **Step 5:** Write `build.js`: `*.server.luau` become Scripts in ServerScriptService, `*.client.luau` LocalScripts in StarterPlayerScripts, other files ModuleScripts beside them; Players.MaxPlayers 4. It exits with an error if a script contains `]]>`.
-- [ ] **Step 6:** Run `node roblox/test/numbers.js`, the Luau tests and `node roblox/build.js`; expected: `same`, `0 failed`, and a place file whose XML holds every source file once.
-- [ ] **Step 7:** Commit "Roblox: numbers, tests and place file".
+- [x] **Step 1:** With the owner's OK, download `luau-windows.zip` (3.3 MB) from `github.com/luau-lang/luau/releases/tag/0.751` into its own new folder in the scratchpad. Check sha256 `07381c4c45006cbf4e26082729163ad89a7dea41430430c5dbb1322ab99e1752` before unpacking. Run `luau --help`; expected: usage text.
+- [x] **Step 2:** Write `roblox/test/numbers.js`: it reads the tables from `index.html`, runs the test tool to print the same fields from `Numbers.luau`, and fails on any difference in: `pea` and `corn` cost and cd; `aphid` and `puff` hp, speed, r, dmg, pack; all `TIERS`; `waveHp(1..8)`. Aphid and puffball counts in waves 1 to 3 must be 7/0, 8/2, 9/4.
+- [x] **Step 3:** Run `node roblox/test/numbers.js`; expected: fails, no `Numbers.luau`.
+- [x] **Step 4:** Write `Numbers.luau`. `BOOSTS` holds `thorns`, `sap`, `bark`, `roots`, `boots` with the names and values from `UPS` in `index.html` (4 of each at most). `scaled` is `math.floor(count*by+.5)`; `scaled(7,1.5)` is 11.
+- [x] **Step 5:** Write `build.js`: `*.server.luau` become Scripts in ServerScriptService, `*.client.luau` LocalScripts in StarterPlayerScripts, other files ModuleScripts beside them; Players.MaxPlayers 4. It exits with an error if a script contains `]]>`.
+- [x] **Step 6:** Run `node roblox/test/numbers.js`, the Luau tests and `node roblox/build.js`; expected: `same`, `0 failed`, and a place file whose XML holds every source file once.
+- [x] **Step 7:** Commit "Roblox: numbers, tests and place file".
 
 ### Task 2: Ground
 
@@ -79,10 +79,10 @@
 
 **Interfaces — Produces:** `GRASS=0, MOLD=1, ROT=2`; `Ground.new(rng): Ground` with fields `tile: {number}` (1-based), `molds: number`, `limit: number`, `changed: {[number]: number}`; `Ground.at(x, y): number?`; `Ground.infect(g, x, y): boolean`; `Ground.spores(g, x, y, r, n)`; `Ground.step(g, dt)`; `Ground.setLimit(g, wave, players)`
 
-- [ ] **Step 1:** Tests: `setLimit(g,1,1)` gives 25 and `setLimit(g,1,4)` gives 40; 900 random `infect` calls never pass the limit; `infect` on rot or off the farm returns false; after one patch and 90 seconds of `step`, at least one tile is rot and, given up to 120 more seconds, `molds==0`; `changed` lists each tile that changed.
-- [ ] **Step 2:** Run; expected: fails, module missing.
-- [ ] **Step 3:** Implement from `infect`, `spores` and `stepMold` in `index.html` (ticks of .2 seconds, age 3 to 4.6, spread chance .066, limit `18+min(wave,9)*7` times the team's `mold`). No rain or wet ground.
-- [ ] **Step 4:** Run; expected `0 failed`. Commit "Roblox: ground and mold".
+- [x] **Step 1:** Tests: `setLimit(g,1,1)` gives 25 and `setLimit(g,1,4)` gives 40; 900 random `infect` calls never pass the limit; `infect` on rot or off the farm returns false; after one patch and 90 seconds of `step`, at least one tile is rot and, given up to 120 more seconds, `molds==0`; `changed` lists each tile that changed.
+- [x] **Step 2:** Run; expected: fails, module missing.
+- [x] **Step 3:** Implement from `infect`, `spores` and `stepMold` in `index.html` (ticks of .2 seconds, age 3 to 4.6, spread chance .066, limit `18+min(wave,9)*7` times the team's `mold`). No rain or wet ground.
+- [x] **Step 4:** Run; expected `0 failed`. Commit "Roblox: ground and mold".
 
 ### Task 3: Farmers and shooting
 
@@ -92,10 +92,10 @@
 - Consumes: `Ground`, `Numbers`
 - Produces: `Farmer = {id: number, x, y, aim: number, fire: boolean, hp, water, sel: string, own: {[string]: boolean}, state: "up"|"fallen"|"out", helped: number, left: number, inv, roll, rollCd: number, picks: {string}, s: {dmg, rate, hpMax, waterMax, regen, speed, rollCd: number}}`; `Farmers.new(id): Farmer`; `Farmers.step(f, g: Ground, dt, rng): {Shot}`; `Farmers.hit(f, damage): boolean`; `Farmers.dodge(f): boolean`; `Farmers.select(f, plant): boolean`; `Shot = {id: number, by: number, k: string, x, y, vx, vy, r, d, life: number}`
 
-- [ ] **Step 1:** Tests: Pea Popper fires 5 or 6 shots in 1 second, each 10 damage, and costs no water; Corn costs 1.3 water a shot and fires faster; water refills 13 a second on grass and 5.5 elsewhere; holding Corn with no water for over .25 s spends health but never below 20; standing in mold for 1 second costs health; after a hit the next one within .75 s does nothing; a dodge blocks hits and cannot be repeated within .95 s; `select` of a plant not owned returns false; a fallen farmer neither shoots nor takes damage; two farmers' shots carry their own `by`.
-- [ ] **Step 2:** Run; expected: fails.
-- [ ] **Step 3:** Implement from `step`, `shoot` and `hitPlayer` in `index.html`, pea and corn only, no grafts, attachments, shell or rooting. Position is set from outside; `step` does not move the farmer.
-- [ ] **Step 4:** Run; expected `0 failed`. Commit "Roblox: farmers and shooting".
+- [x] **Step 1:** Tests: Pea Popper fires 5 or 6 shots in 1 second, each 10 damage, and costs no water; Corn costs 1.3 water a shot and fires faster; water refills 13 a second on grass and 5.5 elsewhere; holding Corn with no water for over .25 s spends health but never below 20; standing in mold for 1 second costs health; after a hit the next one within .75 s does nothing; a dodge blocks hits and cannot be repeated within .95 s; `select` of a plant not owned returns false; a fallen farmer neither shoots nor takes damage; two farmers' shots carry their own `by`.
+- [x] **Step 2:** Run; expected: fails.
+- [x] **Step 3:** Implement from `step`, `shoot` and `hitPlayer` in `index.html`, pea and corn only, no grafts, attachments, shell or rooting. Position is set from outside; `step` does not move the farmer.
+- [x] **Step 4:** Run; expected `0 failed`. Commit "Roblox: farmers and shooting".
 
 ### Task 4: Aphids and puffballs
 
@@ -105,10 +105,10 @@
 - Consumes: `Farmer`, `Farmers.hit`, `Shot`, `Ground.spores`
 - Produces: `Foe = {id: number, k: string, tier, x, y, hp, max, r, dmg, born, tell: number, dead: boolean}`; `Ball = {id, x, y, vx, vy, r, d, life: number}`; `Foes.new(rng): Foes` with `list: {Foe}`, `balls: {Ball}`, `kills: number`; `Foes.spawn(fs, k, x, y, tier, wave, players): Foe`; `Foes.place(fs, farmers): (number, number)`; `Foes.step(fs, farmers, shots, g, dt): {Event}`; `Event = {k: "hit"|"pop"|"kill"|"hurt"|"spores", x: number, y: number, id: number}`
 
-- [ ] **Step 1:** Tests: an aphid has 16 health with 1 player in wave 1 and 20.8 with 4; enemies go for the nearest farmer who is up and ignore fallen ones; with nobody up they stand still and nothing errors; a shot hurts the first enemy it meets and never a farmer; touching an aphid hurts; a puffball keeps its distance, warns for .5 s, then fires, and a spore that lands starts mold; a puffball killed during its warning pops and hurts enemies within 118 units; `place` is on the farm and at least 300 units from every farmer, in 1,000 tries with 4 farmers spread out, and also with one in each corner.
-- [ ] **Step 2:** Run; expected: fails.
-- [ ] **Step 3:** Implement from `spawn`, `arrive`, `hurt`, `kill`, `blast` and `stepFoes`. `place` circles a random farmer who is up at 470 to 690 units; after 40 failed tries it takes the middle of the ground tile whose nearest farmer is farthest away. (Not a corner: four farmers can stand in all four.)
-- [ ] **Step 4:** Run; expected `0 failed`. Commit "Roblox: aphids and puffballs".
+- [x] **Step 1:** Tests: an aphid has 16 health with 1 player in wave 1 and 20.8 with 4; enemies go for the nearest farmer who is up and ignore fallen ones; with nobody up they stand still and nothing errors; a shot hurts the first enemy it meets and never a farmer; touching an aphid hurts; a puffball keeps its distance, warns for .5 s, then fires, and a spore that lands starts mold; a puffball killed during its warning pops and hurts enemies within 118 units; `place` is on the farm and at least 300 units from every farmer, in 1,000 tries with 4 farmers spread out, and also with one in each corner.
+- [x] **Step 2:** Run; expected: fails.
+- [x] **Step 3:** Implement from `spawn`, `arrive`, `hurt`, `kill`, `blast` and `stepFoes`. `place` circles a random farmer who is up at 470 to 690 units; after 40 failed tries it takes the middle of the ground tile whose nearest farmer is farthest away. (Not a corner: four farmers can stand in all four.)
+- [x] **Step 4:** Run; expected `0 failed`. Commit "Roblox: aphids and puffballs".
 
 ### Task 5: Runs, waves and cards
 
@@ -118,10 +118,10 @@
 - Consumes: Tasks 2 to 4
 - Produces: `Cards.offer(f: Farmer, stage: "grow"|"boost", rng): {string}`; `Cards.take(f, id)`; `Run.new(rng): Run` with `mode: "wait"|"play"|"pick"|"over"`, `wave`, `timer: number`, `won: boolean`, `farmers: {Farmer}`, `foes: Foes`, `ground: Ground`, `offers: {[number]: {stage: string, cards: {string}}}`, `shots: {Shot}`; `Run.join(run, id)`; `Run.leave(run, id)`; `Run.ready(run, id)`; `Run.choose(run, id, n: number): boolean`; `Run.again(run, id)`; `Run.step(run, dt): {Event}`
 
-- [ ] **Step 1:** Tests: one player who is ready starts at once; with two, one ready starts after 20 s, both ready at once; wave 1 with 2 players brings 11 groups of aphids over 30 s and never more than 46 enemies are out; the first `grow` card is Corn Gatling, and a farmer who owns Corn skips to three different boosts; each farmer gets their own offer; nobody waits once all have picked, and after 25 s the first card is taken; a card number outside the offer returns false; no boost is offered a fifth time; clearing wave 3 gives `over` with `won`; `again` from everyone, or 20 s after the first, starts a clean run with grass everywhere; a wave is sized for the farmers there when it starts; leaving with cards open lets the others go on; the last one leaving returns to `wait`.
-- [ ] **Step 2:** Run; expected: fails.
-- [ ] **Step 3:** Implement from `startWave`, `step` and `deal`. Joining during `play` makes the farmer `out` until the wave is cleared; then they get `floor(cleared/2)` offers of each stage, one after another, on the same 25 s clock.
-- [ ] **Step 4:** Run; expected `0 failed`. Commit "Roblox: waves and cards".
+- [x] **Step 1:** Tests: one player who is ready starts at once; with two, one ready starts after 20 s, both ready at once; wave 1 with 2 players brings 11 groups of aphids over 30 s and never more than 46 enemies are out; the first `grow` card is Corn Gatling, and a farmer who owns Corn skips to three different boosts; each farmer gets their own offer; nobody waits once all have picked, and after 25 s the first card is taken; a card number outside the offer returns false; no boost is offered a fifth time; clearing wave 3 gives `over` with `won`; `again` from everyone, or 20 s after the first, starts a clean run with grass everywhere; a wave is sized for the farmers there when it starts; leaving with cards open lets the others go on; the last one leaving returns to `wait`.
+- [x] **Step 2:** Run; expected: fails.
+- [x] **Step 3:** Implement from `startWave`, `step` and `deal`. Joining during `play` makes the farmer `out` until the wave is cleared; then they get `floor(cleared/2)` offers of each stage, one after another, on the same 25 s clock.
+- [x] **Step 4:** Run; expected `0 failed`. Commit "Roblox: waves and cards".
 
 ### Task 6: Falling and helping up
 
@@ -129,8 +129,8 @@
 
 **Interfaces — Produces:** `Farmers.help(farmers: {Farmer}, dt): {number}` (ids that got up), called once per `Run.step`
 
-- [ ] **Step 1:** Tests: at 0 health with a teammate up, the farmer is `fallen` and the run goes on; a teammate within 60 units for 3 s gets them up with 40% of their health limit and .75 s of safety; stepping away starts the 3 s again; the 25 s clock stops while being helped; after 25 s they are `out` and return at half health when the wave is cleared; two helpers are not faster than one; a fallen farmer cannot help; alone, 0 health gives `over` and `won==false`; the last one falling in the same step as the last kill gives `over`; if the helper leaves, the clock runs on; if the only standing farmer leaves, the run is `over`.
-- [ ] **Step 2:** Run; expected: fails. **Step 3:** Implement. **Step 4:** Run; expected `0 failed`. Commit "Roblox: falling and helping up".
+- [x] **Step 1:** Tests: at 0 health with a teammate up, the farmer is `fallen` and the run goes on; a teammate within 60 units for 3 s gets them up with 40% of their health limit and .75 s of safety; stepping away starts the 3 s again; the 25 s clock stops while being helped; after 25 s they are `out` and return at half health when the wave is cleared; two helpers are not faster than one; a fallen farmer cannot help; alone, 0 health gives `over` and `won==false`; the last one falling in the same step as the last kill gives `over`; if the helper leaves, the clock runs on; if the only standing farmer leaves, the run is `over`.
+- [x] **Step 2:** Run; expected: fails. **Step 3:** Implement. **Step 4:** Run; expected `0 failed`. Commit "Roblox: falling and helping up".
 
 ### Task 7: Messages and checks against cheating
 
@@ -138,8 +138,8 @@
 
 **Interfaces — Produces:** `Wire.pack(run): buffer`; `Wire.unpack(b: buffer): {time: number, foes: {...}, balls: {...}, farmers: {...}}` in studs, farm center at 0, 0; `Guard.new(): Guard`; `Guard.wish(gd, run, id, kind: any, value: any, now: number): boolean` for kinds `aim`, `fire`, `plant`, `dodge`, `ready`, `card`, `again`; `Guard.move(gd, f: Farmer, x, y, now): (number, number)`
 
-- [ ] **Step 1:** Tests: packing and unpacking keeps positions within .05 studs; 46 enemies, 60 spores and 4 farmers fit in 900 bytes (Roblox drops messages over 1,000), and beyond 60 spores the nearest to farmers are kept; not-a-number, infinite, text or table aims return false and change nothing; an unknown kind, a plant not owned and a card out of range return false; more than 60 wishes a second from one player are ignored and another player's still work; `move` allows walking and a dodge, and holds a jump of 300 units at the last good place; a fallen farmer's `dodge` returns false.
-- [ ] **Step 2:** Run; expected: fails. **Step 3:** Implement; allowed distance is top speed (218 x speed boost, 600 while dodging) x time x 1.3 + 20 units. **Step 4:** Run; expected `0 failed`. Commit "Roblox: messages and checks".
+- [x] **Step 1:** Tests: packing and unpacking keeps positions within .05 studs; 46 enemies, 60 spores and 4 farmers fit in 900 bytes (Roblox drops messages over 1,000), and beyond 60 spores the nearest to farmers are kept; not-a-number, infinite, text or table aims return false and change nothing; an unknown kind, a plant not owned and a card out of range return false; more than 60 wishes a second from one player are ignored and another player's still work; `move` allows walking and a dodge, and holds a jump of 300 units at the last good place; a fallen farmer's `dodge` returns false.
+- [x] **Step 2:** Run; expected: fails. **Step 3:** Implement; allowed distance is top speed (218 x speed boost, 600 while dodging) x time x 1.3 + 20 units. **Step 4:** Run; expected `0 failed`. Commit "Roblox: messages and checks".
 
 ### Task 8: The farm on the server
 
