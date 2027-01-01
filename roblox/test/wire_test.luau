@@ -85,6 +85,20 @@ return function(check, rand)
 	check("the farm keeps all its spores", #run.foes.balls == 61)
 	check("an empty farm can be sent", #Wire.unpack(Wire.pack(Run.new(r))).farmers == 0)
 
+	-- the ground: all of it for someone new, then only what changed
+	local g = run.ground
+	g.tile[1], g.tile[N.CX * N.CY], g.tile[700] = 1, 2, 1
+	local whole = Wire.unpackGround(Wire.packGround(g))
+	local equal = #whole == #g.tile
+	for i, v in g.tile do
+		equal = equal and whole[i] == v
+	end
+	check("the whole ground", equal)
+	check("the whole ground is small", buffer.len(Wire.packGround(g)) <= 1000, buffer.len(Wire.packGround(g)))
+	local some = Wire.unpackTiles(Wire.packTiles({ [3] = 1, [1750] = 2, [900] = 0 }))
+	check("changed tiles", some[3] == 1 and some[1750] == 2 and some[900] == 0)
+	check("nothing changed", next(Wire.unpackTiles(Wire.packTiles({}))) == nil)
+
 	-- wishes from devices
 	run = started(2)
 	local gd = Guard.new()

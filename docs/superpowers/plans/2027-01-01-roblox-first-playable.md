@@ -149,10 +149,10 @@ Needs Studio installed, signed in and connected to Claude Code (Assistant Settin
 
 **Interfaces — Produces:** in `ReplicatedStorage.Net`: UnreliableRemoteEvent `Snap` (buffer, 20 a second), RemoteEvents `Wish` (kind, value), `News` (mode, wave, offers, events), `Tiles` (changed tiles; the full ground on joining); `World.build()`; `Avatars.dress(character)`; `Avatars.hold(character, plant: string)`
 
-- [ ] **Step 1:** Build the place, open it, and run a check in Studio: 200 x 140 stud farm with an invisible wall around it; after Play, `Net` has the four events and the output has no errors.
-- [ ] **Step 2:** `Main` steps the rules 30 times a second. Roblox's own health regrowth, falling apart at 0 health and the reset button are off. Walk speed is 21.8 studs a second times the speed boost, 0 when fallen. A character that is lost or below the farm is put back at its last good place with the rules' health unchanged; test this by destroying the character in Play.
-- [ ] **Step 3:** The player's own avatar wears a straw hat and a small pack of plants and holds the chosen plant, built from simple parts for now.
-- [ ] **Step 4:** Check in Play with the Studio connection: ready, wave 1 comes, firing kills an aphid, health goes down on touch. Commit "Roblox: the farm runs".
+- [x] **Step 1:** Build the place, open it, and run a check in Studio: 200 x 140 stud farm with an invisible wall around it; after Play, `Net` has the four events and the output has no errors.
+- [x] **Step 2:** `Main` steps the rules 30 times a second. Roblox's own health regrowth, falling apart at 0 health and the reset button are off. Walk speed is 21.8 studs a second times the speed boost, 0 when fallen. A character that is lost or below the farm is put back at its last good place with the rules' health unchanged; test this by destroying the character in Play.
+- [x] **Step 3:** The player's own avatar wears a straw hat and a small pack of plants and holds the chosen plant, built from simple parts for now.
+- [x] **Step 4:** Check in Play with the Studio connection: ready, wave 1 comes, firing kills an aphid, health goes down on touch. Commit "Roblox: the farm runs".
 
 ### Task 9: Seeing and steering
 

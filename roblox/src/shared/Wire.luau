@@ -4,6 +4,7 @@
 -- On the way the places become studs, with the middle of the farm at 0, 0.
 
 local Foes = require("./Foes")
+local Ground = require("./Ground")
 local Numbers = require("./Numbers")
 local Run = require("./Run")
 
@@ -174,6 +175,47 @@ function Wire.unpack(b: buffer): Snapshot
 		at += BALL
 	end
 	return snap
+end
+
+-- the whole ground, four tiles to a byte
+function Wire.packGround(g: Ground.Ground): buffer
+	local b = buffer.create(math.ceil(#g.tile / 4))
+	for i, v in g.tile do
+		local at = (i - 1) // 4
+		buffer.writeu8(b, at, buffer.readu8(b, at) + v * 4 ^ ((i - 1) % 4))
+	end
+	return b
+end
+
+function Wire.unpackGround(b: buffer): { number }
+	local tile = table.create(Numbers.CX * Numbers.CY, 0)
+	for i = 1, Numbers.CX * Numbers.CY do
+		tile[i] = buffer.readu8(b, (i - 1) // 4) // 4 ^ ((i - 1) % 4) % 4
+	end
+	return tile
+end
+
+-- only the tiles that changed: number of the tile and what it is now
+function Wire.packTiles(changed: { [number]: number }): buffer
+	local n = 0
+	for _ in changed do
+		n += 1
+	end
+	local b, at = buffer.create(n * 3), 0
+	for i, v in changed do
+		buffer.writeu16(b, at, i)
+		buffer.writeu8(b, at + 2, v)
+		at += 3
+	end
+	return b
+end
+
+function Wire.unpackTiles(b: buffer): { [number]: number }
+	local changed = {}
+	for at = 0, buffer.len(b) - 3, 3 do
+		changed[buffer.readu16(b, at)] = buffer.readu8(b, at + 2)
+	end
+	return changed
 end
 
 return Wire

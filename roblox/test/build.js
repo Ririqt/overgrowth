@@ -7,6 +7,8 @@ if(JSON.stringify(files.slice().sort())!==JSON.stringify(all))fail('files: '+fil
 for(const f of all){const text=fs.readFileSync(path.join(src,f),'utf8').replace(/\r\n/g,'\n');if(xml.split('<![CDATA['+text+']]>').length!==2)fail(f+' is not in the place exactly once')}
 if((xml.match(/<Item /g)||[]).length!==(xml.match(/<\/Item>/g)||[]).length)fail('the file is cut off');
 if(!/<int name="MaxPlayersInternal">4</.test(xml))fail('not 4 players');
+if(!/<bool name="CharacterAutoLoads">false</.test(xml))fail('characters would load by themselves');
+if(!/<bool name="StreamingEnabled">false</.test(xml))fail('the farm would load in pieces');
 // a small made-up project: each kind of file lands in the right kind of script
 const tmp=fs.mkdtempSync(path.join(require('os').tmpdir(),'og-')),put=(f,t)=>{fs.mkdirSync(path.dirname(path.join(tmp,f)),{recursive:true});fs.writeFileSync(path.join(tmp,f),t)};
 put('server/Main.server.luau','print(1)');put('server/World.luau','return 2');put('client/Main.client.luau','print(3)');put('shared/A.luau','return 4');
