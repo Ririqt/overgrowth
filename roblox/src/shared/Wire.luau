@@ -1,11 +1,12 @@
 --!strict
 -- What the server tells every device 20 times a second, packed small:
 -- Roblox drops messages of this kind when they are over 1,000 bytes.
--- On the way the places become studs, with the middle of the farm at 0, 0.
+-- On the way the places become studs in the world.
 
 local Foes = require("./Foes")
 local Ground = require("./Ground")
 local Numbers = require("./Numbers")
+local Place = require("./Place")
 local Run = require("./Run")
 
 local W, H = Numbers.W, Numbers.H
@@ -57,7 +58,7 @@ end
 
 local function getPlace(b: buffer, at: number): (number, number)
 	local x, y = buffer.readu16(b, at) / 65535 * W, buffer.readu16(b, at + 2) / 65535 * H
-	return (x - W / 2) / 10, (y - H / 2) / 10
+	return Place.toStuds(x, y)
 end
 
 local function putTurn(b: buffer, at: number, angle: number)

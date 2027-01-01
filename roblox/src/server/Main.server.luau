@@ -15,6 +15,7 @@ local World = require(script.Parent.World)
 
 local STEP, SEND = 1 / 30, 1 / 20
 local LOST = -20 -- a character below this height has fallen out of the world
+local LYING = 1.1 -- the height of the middle of someone who has fallen over
 
 Players.CharacterAutoLoads = false
 
@@ -124,8 +125,19 @@ local function follow(seat: Seat, now: number)
 	end
 	humanoid.WalkSpeed = if f.state == "fallen" then 0 else Numbers.WALK / 10 * f.s.speed
 	if seat.state ~= f.state then
+		local before = seat.state
 		seat.state = f.state
 		character:SetAttribute("State", f.state)
+		if f.state == "fallen" then
+			-- lying on their side until someone helps. Held in place, so it looks the same for everyone
+			root.Anchored = true
+			character:PivotTo(CFrame.new(World.toWorld(f.x, f.y, LYING)) * root.CFrame.Rotation * CFrame.Angles(0, 0, math.pi / 2))
+		elseif before == "fallen" then
+			root.Anchored = false
+			character:PivotTo(CFrame.lookAlong(root.Position, Vector3.new(math.cos(f.aim), 0, math.sin(f.aim))))
+			put(seat)
+			root:SetNetworkOwner(seat.player)
+		end
 	end
 	if seat.sel ~= f.sel then
 		seat.sel = f.sel
@@ -151,7 +163,7 @@ local function state(id: number): any
 		last = Numbers.LAST,
 		won = run.won,
 		timer = if offer then offer.left else run.timer,
-		left = #run.queue + #run.foes.list,
+		left = Run.left(run),
 		kills = run.foes.kills,
 		offer = if offer then { stage = offer.stage, cards = offer.cards } else nil,
 		team = team,

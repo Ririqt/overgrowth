@@ -1,12 +1,15 @@
--- The farm itself: ground, fence, light. The top of the ground is at height 0, and the middle of the farm at 0, 0.
+-- The farm itself: ground, fence, light. The top of the ground is at height 0.
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Numbers = require(ReplicatedStorage.Shared.Numbers)
+local Place = require(ReplicatedStorage.Shared.Place)
 
 local World = {}
 
 local WIDE, LONG = Numbers.W / 10, Numbers.H / 10 -- studs
+local MX, MZ = Place.toStuds(Numbers.W / 2, Numbers.H / 2)
+local MIDDLE = Vector3.new(MX, 0, MZ) -- of the farm
 -- a farmer's middle stops 1.8 studs inside the farm, and a body is about 1 stud deep
 local WALL = 0.8
 -- Roblox draws the ground half a cell higher than the block it was filled with (measured: 2 studs)
@@ -31,15 +34,15 @@ local function ground()
 	terrain:Clear()
 	terrain:SetMaterialColor(Enum.Material.Grass, Color3.fromHex("#93a255"))
 	terrain:SetMaterialColor(Enum.Material.LeafyGrass, Color3.fromHex("#7f8b4c"))
-	terrain:SetMaterialColor(Enum.Material.Mud, Color3.fromHex("#4a3a2c"))
+	terrain:SetMaterialColor(Enum.Material.Mud, Color3.fromHex("#4a3a2c")) -- rot
 	-- the land around the farm, then the farm: one cell of terrain is exactly one tile of the rules
-	terrain:FillBlock(CFrame.new(0, -6 - SINK, 0), Vector3.new(520, 12, 460), Enum.Material.LeafyGrass)
-	terrain:FillBlock(CFrame.new(0, -6 - SINK, 0), Vector3.new(WIDE, 12, LONG), Enum.Material.Grass)
+	terrain:FillBlock(CFrame.new(MIDDLE + Vector3.new(0, -6 - SINK, 0)), Vector3.new(520, 12, 460), Enum.Material.LeafyGrass)
+	terrain:FillBlock(CFrame.new(MIDDLE + Vector3.new(0, -6 - SINK, 0)), Vector3.new(WIDE, 12, LONG), Enum.Material.Grass)
 	-- low hills all around, so the land does not end in a straight line
 	for i = 1, 22 do
 		local a = i / 22 * math.pi * 2
 		local r = 46 + 16 * math.sin(i * 2.4)
-		local at = Vector3.new(math.cos(a) * 225, -r * 0.62 - SINK, math.sin(a) * 195)
+		local at = MIDDLE + Vector3.new(math.cos(a) * 225, -r * 0.62 - SINK, math.sin(a) * 195)
 		terrain:FillBall(at, r, Enum.Material.LeafyGrass)
 		if i % 5 == 0 then
 			task.wait()
@@ -52,8 +55,8 @@ local function walls(parent: Instance)
 	for _, side in { 1, -1 } do
 		for name, box in
 			{
-				X = { Vector3.new(4, 60, LONG + 8), CFrame.new(side * (hx + 2), 28, 0) },
-				Z = { Vector3.new(WIDE + 8, 60, 4), CFrame.new(0, 28, side * (hz + 2)) },
+				X = { Vector3.new(4, 60, LONG + 8), CFrame.new(MIDDLE + Vector3.new(side * (hx + 2), 28, 0)) },
+				Z = { Vector3.new(WIDE + 8, 60, 4), CFrame.new(MIDDLE + Vector3.new(0, 28, side * (hz + 2))) },
 			} :: { [string]: any }
 		do
 			local wall = part(parent, "Wall" .. name, box[1], box[2], "#ffffff", Enum.Material.SmoothPlastic)
@@ -67,6 +70,8 @@ end
 local function fence(parent: Instance)
 	local luck = Random.new(7)
 	local function side(from: Vector3, to: Vector3)
+		from += MIDDLE
+		to += MIDDLE
 		local way = to - from
 		local n = math.round(way.Magnitude / 8)
 		local turn = CFrame.lookAt(Vector3.zero, way)
@@ -120,11 +125,12 @@ end
 
 -- from the units of the rules to a place in the world, and back
 function World.toWorld(x: number, y: number, height: number): Vector3
-	return Vector3.new((x - Numbers.W / 2) / 10, height, (y - Numbers.H / 2) / 10)
+	local sx, sz = Place.toStuds(x, y)
+	return Vector3.new(sx, height, sz)
 end
 
 function World.toRules(at: Vector3): (number, number)
-	return at.X * 10 + Numbers.W / 2, at.Z * 10 + Numbers.H / 2
+	return Place.toRules(at.X, at.Z)
 end
 
 return World

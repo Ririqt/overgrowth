@@ -160,10 +160,10 @@ Needs Studio installed, signed in and connected to Claude Code (Assistant Settin
 
 **Interfaces — Consumes:** `Net`, `Wire.unpack`, `Numbers`
 
-- [ ] **Step 1:** Controls: camera over the right shoulder with the mouse held in the middle and a small crosshair; left click fires, 1 and 2 or the wheel switch plant, Space dodges instead of jumping; cards with 1 to 3 or the mouse. The mouse is free on the ready, card and end screens. The aim is the point on the ground or enemy under the crosshair.
-- [ ] **Step 2:** View: enemies, spores and other players' shots move smoothly between snapshots, shown 100 ms late; your own shot shows at once; mold and rot color the ground. Parts are reused, not created for each shot.
-- [ ] **Step 3:** Hud: health, water, plants, wave, teammates with their health, "Help up" with a ring over a fallen teammate, the 25 s clock, cards, end screen ("That is all for now. More waves are on the way.").
-- [ ] **Step 4:** Check by screenshots in Play: ready, fight, cards, fallen, end; at 1280 x 720 and 1920 x 1080 nothing overlaps. Then a test with 2 players: both see the same enemies, one falls, the other helps them up. Commit "Roblox: first playable".
+- [x] **Step 1:** Controls: camera over the right shoulder with the mouse held in the middle and a small crosshair; left click fires, 1 and 2 or the wheel switch plant, Space dodges instead of jumping; cards with 1 to 3 or the mouse. The mouse is free on the ready, card and end screens. The aim is the point on the ground or enemy under the crosshair.
+- [x] **Step 2:** View: enemies, spores and other players' shots move smoothly between snapshots, shown 100 ms late; your own shot shows at once; mold and rot color the ground. Parts are reused, not created for each shot.
+- [x] **Step 3:** Hud: health, water, plants, wave, teammates with their health, "Help up" with a ring over a fallen teammate, the 25 s clock, cards, end screen ("That is all for now. More waves are on the way.").
+- [x] **Step 4:** Check by screenshots in Play: ready, fight, cards, fallen, end; at 1280 x 720 and 1920 x 1080 nothing overlaps. Then a test with 2 players: both see the same enemies, one falls, the other helps them up. Commit "Roblox: first playable".
 
 ### Task 10: Real models and difficulty
 

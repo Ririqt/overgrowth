@@ -298,6 +298,15 @@ function Run.choose(run: Run, id: number, n: number): boolean
 	return true
 end
 
+-- how many enemies this wave still has, on the farm and on their way
+function Run.left(run: Run): number
+	local n = #run.foes.list
+	for _, k in run.queue do
+		n += Numbers.FOES[k].pack
+	end
+	return n
+end
+
 local function arrive(run: Run)
 	local k = run.queue[#run.queue]
 	local pack = Numbers.FOES[k].pack

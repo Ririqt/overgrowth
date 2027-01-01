@@ -1,6 +1,7 @@
 local Foes = require("../src/shared/Foes")
 local Guard = require("../src/shared/Guard")
 local N = require("../src/shared/Numbers")
+local Place = require("../src/shared/Place")
 local Run = require("../src/shared/Run")
 local Wire = require("../src/shared/Wire")
 
@@ -45,17 +46,18 @@ return function(check, rand)
 	local worst, same = 0, true
 	for i, f in run.foes.list do
 		local o = got.foes[i]
-		worst = math.max(worst, math.abs(o.x - (f.x - 1000) / 10), math.abs(o.y - (f.y - 700) / 10))
+		local sx, sz = Place.toStuds(f.x, f.y)
+		worst = math.max(worst, math.abs(o.x - sx), math.abs(o.y - sz))
 		same = same and o.id == f.id and o.k == f.k and o.tier == f.tier
 	end
 	check("places within .05 studs", worst <= 0.05, worst)
 	check("the right enemies", same)
 	check("health of an enemy", near(got.foes[1].hp, 0.25, 0.01), got.foes[1].hp)
 	check("warning and digging out", got.foes[2].tell == true and got.foes[2].born == false and got.foes[1].born == true and got.foes[1].tell == false)
-	check("a spore in the corner", near(got.balls[1].x, 100, 0.05) and near(got.balls[1].y, -70, 0.05) and got.balls[1].id == 65535)
+	check("a spore in the corner", near(got.balls[1].x, 100, 0.05) and near(got.balls[1].y, -72, 0.05) and got.balls[1].id == 65535)
 	check("the way a spore flies", near(got.balls[1].dir, math.pi / 2, 0.02), got.balls[1].dir)
 	local o = got.farmers[1]
-	check("a farmer", o.id == a.id and near(o.x, -98.2, 0.05) and near(o.y, 68.2, 0.05) and near(math.cos(o.aim), math.cos(4), 0.02))
+	check("a farmer", o.id == a.id and near(o.x, -98.2, 0.05) and near(o.y, 66.2, 0.05) and near(math.cos(o.aim), math.cos(4), 0.02))
 	check("health and water", o.hp == 74 and o.hpMax == 125 and o.water == 41 and o.waterMax == 100, o.hp)
 	check("plant and state", o.sel == "corn" and o.fire == true and o.state == "up")
 	local z = got.farmers[2]

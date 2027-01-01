@@ -108,6 +108,14 @@ return function(check, rand)
 	run = started(1)
 	arrivals(run, 30)
 	check("wave 1 alone: 7 groups", #run.queue == 0 and #run.foes.list == 21, #run.foes.list)
+	run = started(1)
+	local most, least = 0, 999
+	for _ = 1, 35 do
+		local left = Run.left(run) + run.foes.kills
+		most, least = math.max(most, left), math.min(least, left)
+		steps(run, 1)
+	end
+	check("a pack that is still to come counts in full", most == 21 and least == 21, `{least} to {most}`)
 	run = started(4)
 	Run.startWave(run, 3)
 	local most = 0

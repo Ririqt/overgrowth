@@ -24,7 +24,7 @@ local PACK: { Piece } = {
 	{ shape = BALL, size = Vector3.one * 0.6, at = CFrame.new(-0.3, 0.95, -0.12), color = "#739c3e", material = LEAF },
 }
 
--- plants point along -Z, the way a hand points forward
+-- plants point along -Z
 local PLANTS: { [string]: { Piece } } = {
 	pea = {
 		{ shape = BALL, size = Vector3.one * 1.1, at = CFrame.new(0, 0.1, -0.5), color = "#6fa23a" },
@@ -100,7 +100,8 @@ end
 function Avatars.hold(character: Model, plant: string)
 	local hand, grip = spot(character, "RightGripAttachment", { "RightHand", "Right Arm" }, CFrame.new(0, -1, 0))
 	if hand then
-		wear(character, "HeldPlant", hand, grip, PLANTS[plant] or {})
+		-- the arm is held out in front, and then forward is where the fingers point
+		wear(character, "HeldPlant", hand, grip * CFrame.Angles(-math.pi / 2, 0, 0), PLANTS[plant] or {})
 	end
 end
 
