@@ -1,5 +1,5 @@
 -- Runs every test of the rules: luau roblox/test/run.luau
-local TESTS: { string } = { "numbers" }
+local TESTS: { string } = { "numbers", "ground" }
 
 local passed, failed = 0, 0
 
