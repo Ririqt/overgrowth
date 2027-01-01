@@ -180,4 +180,58 @@ function Farmers.select(f: Farmer, plant: string): boolean
 	return true
 end
 
+-- at 0 health with someone else still up: wait for help
+function Farmers.fall(f: Farmer)
+	f.state = "fallen"
+	f.hp = 0
+	f.fire = false
+	f.roll = 0
+	f.helped = 0
+	f.left = Numbers.FALLEN_TIME
+end
+
+-- back on their feet with a part of their health, and safe for a moment
+function Farmers.stand(f: Farmer, part: number)
+	f.state = "up"
+	f.hp = f.s.hpMax * part
+	f.inv = Numbers.SAFE_TIME
+	f.helped = 0
+	f.left = 0
+end
+
+-- teammates standing close help the fallen ones up; returns who got up
+function Farmers.help(farmers: { Farmer }, dt: number): { number }
+	local risen: { Farmer } = {}
+	for _, f in farmers do
+		if f.state ~= "fallen" then
+			continue
+		end
+		local helper = false
+		for _, o in farmers do
+			if o.state == "up" and math.sqrt((o.x - f.x) ^ 2 + (o.y - f.y) ^ 2) <= Numbers.HELP_RANGE then
+				helper = true
+			end
+		end
+		if helper then
+			f.helped += dt
+			if f.helped >= Numbers.HELP_TIME then
+				table.insert(risen, f)
+			end
+		else
+			f.helped = 0
+			f.left -= dt
+			if f.left <= 0 then
+				f.state = "out"
+				f.left = 0
+			end
+		end
+	end
+	local ids: { number } = {}
+	for _, f in risen do
+		Farmers.stand(f, Numbers.HELPED_HEALTH)
+		table.insert(ids, f.id)
+	end
+	return ids
+end
+
 return Farmers

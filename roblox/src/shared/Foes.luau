@@ -266,6 +266,23 @@ local function moveFoe(fs: Foes, i: number, farmers: { Farmers.Farmer }, dt: num
 	end
 end
 
+-- the first enemy a shot meets on its way through this step, and how far along that is, 0 to 1.
+-- Shots are fast enough to jump over an enemy between two steps, so the whole way counts
+local function firstHit(fs: Foes, b: Farmers.Shot, dt: number): (Foe?, number)
+	local wx, wy = b.vx * dt, b.vy * dt
+	local way = math.max(wx * wx + wy * wy, 1e-9)
+	local first: Foe?, best = nil, 1
+	for _, f in fs.list do
+		if live(f) then
+			local u = math.clamp(((f.x - b.x) * wx + (f.y - b.y) * wy) / way, 0, 1)
+			if distance(f.x, f.y, b.x + wx * u, b.y + wy * u) < f.r + b.r and (not first or u < best) then
+				first, best = f, u
+			end
+		end
+	end
+	return first, if first then best else 1
+end
+
 -- takes out everything that is over, in place, because others hold on to the same list
 local function sweep<T>(list: { T }, over: (T) -> boolean)
 	local n = 0
@@ -294,22 +311,20 @@ function Foes.step(
 	end
 
 	for _, b in shots do
-		b.x += b.vx * dt
-		b.y += b.vy * dt
+		local f, along = firstHit(fs, b, dt)
+		b.x += b.vx * dt * along
+		b.y += b.vy * dt * along
 		b.life -= dt
-		for _, f in fs.list do
-			if live(f) and distance(f.x, f.y, b.x, b.y) < f.r + b.r then
-				local power = 1
-				for _, o in farmers do
-					if o.id == b.by then
-						power = o.s.dmg
-					end
+		if f then
+			local power = 1
+			for _, o in farmers do
+				if o.id == b.by then
+					power = o.s.dmg
 				end
-				table.insert(events, { k = "hit", x = b.x, y = b.y, id = f.id })
-				hurt(fs, f, b.d, b.vx * 0.13, b.vy * 0.13, power, events)
-				b.life = 0
-				break
 			end
+			table.insert(events, { k = "hit", x = b.x, y = b.y, id = f.id })
+			hurt(fs, f, b.d, b.vx * 0.13, b.vy * 0.13, power, events)
+			b.life = 0
 		end
 	end
 	sweep(shots, function(b)

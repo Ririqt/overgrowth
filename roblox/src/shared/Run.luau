@@ -216,10 +216,7 @@ local function waveCleared(run: Run)
 	for _, f in run.farmers do
 		f.fire = false
 		if f.state ~= "up" then
-			f.state = "up"
-			if not run.late[f.id] then
-				f.hp = f.s.hpMax * Numbers.BACK_HEALTH
-			end
+			Farmers.stand(f, if run.late[f.id] then 1 else Numbers.BACK_HEALTH)
 		end
 	end
 	if run.wave == Numbers.LAST then
@@ -329,11 +326,13 @@ local function play(run: Run, dt: number): { Foes.Event }
 	Ground.step(run.ground, dt)
 	local events = Foes.step(run.foes, run.farmers, run.shots, run.ground, dt)
 
+	Farmers.help(run.farmers, dt)
 	for _, f in run.farmers do
 		if f.state == "up" and f.hp <= 0 then
-			f.state = "out"
+			Farmers.fall(f)
 		end
 	end
+	-- this comes before the end of the wave: falling together with the last enemy is a loss
 	if not anyoneUp(run) then
 		finish(run, false)
 		return events

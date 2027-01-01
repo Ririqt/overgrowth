@@ -102,6 +102,13 @@ return function(check, rand)
 	check("a kill is counted and reported", fs.kills == 1 and has(events, "kill") ~= nil, fs.kills)
 	check("dead enemies leave the list", table.find(fs.list, first) == nil and #fs.list == 1)
 
+	-- a shot moves 21 units in one step, and must not skip what it passes
+	fs = Foes.new(rand(11))
+	local close, behind = ready(fs, "aphid", 1020, 700), ready(fs, "aphid", 1052, 700)
+	Foes.step(fs, {}, { shot(1026, 700, 640, 10) }, field(), DT)
+	check("a shot hits an enemy that is touching you", close.hp == 6, close.hp)
+	check("and the nearer one of two", behind.hp == 16, behind.hp)
+
 	-- touching
 	fs = Foes.new(rand(5))
 	ready(fs, "aphid", 1030, 700)
