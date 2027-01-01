@@ -101,10 +101,15 @@ return function(check, rand)
 		return n
 	end
 	run = started(2)
+	check("wave 1 with two: 18 groups of aphids", Run.left(run) == 54, Run.left(run))
 	local early = arrivals(run, 15)
-	local late = arrivals(run, 15)
-	check("wave 1 with two: 11 groups of aphids", #run.queue == 0 and #run.foes.list + run.foes.kills == 33, #run.foes.list)
-	check("spread over the 30 seconds", early >= 12 and early <= 21 and late >= 27, early)
+	check("spread over the 30 seconds", early >= 24 and early <= 30, early)
+	-- nobody shoots here, so the farm is full before the last ones come
+	arrivals(run, 15)
+	check("no more than 46 at once, and the rest wait", #run.foes.list == 45 and Run.left(run) == 54, #run.foes.list)
+	table.clear(run.foes.list)
+	arrivals(run, 10)
+	check("they come once there is room", #run.queue == 0 and #run.foes.list == 9, #run.foes.list)
 	run = started(1)
 	arrivals(run, 30)
 	check("wave 1 alone: 7 groups", #run.queue == 0 and #run.foes.list == 21, #run.foes.list)

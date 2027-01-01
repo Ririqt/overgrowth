@@ -63,14 +63,14 @@ How players meet:
 - **Turrets:** 3 with one player; 2 each with more. Wall-nuts standing: 6 with one player; 3 each with more.
 - **Where enemies arrive:** around a random standing farmer, and never closer than 30 studs to any farmer.
 
-Size of a wave, by number of players (starting values, all in one table):
+Size of a wave, by number of players (all in one table). Enemies and their health for teams were measured on 2027-01-01 with `roblox/test/balance.js`: over 200 runs of waves 1 to 3, automatic players win 82.5% alone and 94.5% with 2, 3 and 4. With the first guesses (x1.5, x2, x2.5) teams won every run. The king's health and the mold limits are still guesses.
 
 | Players | Enemies | Their health | King's health | Mold limit |
 |---|---|---|---|---|
 | 1 | x1 | x1 | x1 | x1 |
-| 2 | x1.5 | x1.1 | x1.75 | x1.2 |
-| 3 | x2 | x1.2 | x2.5 | x1.4 |
-| 4 | x2.5 | x1.3 | x3.25 | x1.6 |
+| 2 | x2.5 | x1.25 | x1.75 | x1.2 |
+| 3 | x3.75 | x1.5 | x2.5 | x1.4 |
+| 4 | x5 | x1.5 | x3.25 | x1.6 |
 
 At most 46 enemies are out at once at every size; the rest wait their turn.
 

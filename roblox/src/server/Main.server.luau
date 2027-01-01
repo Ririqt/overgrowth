@@ -107,6 +107,17 @@ local function embody(seat: Seat)
 	end)
 end
 
+-- the models take a moment to load. Whoever is here by then puts on the real hat, and takes up their plant again
+task.spawn(function()
+	Avatars.load()
+	for _, seat in seats do
+		if seat.character then
+			Avatars.dress(seat.character)
+			seat.sel = ""
+		end
+	end
+end)
+
 -- the characters follow the rules, and the rules follow the characters
 local function follow(seat: Seat, now: number)
 	local f, character, root, humanoid = seat.farmer, seat.character, seat.root, seat.humanoid

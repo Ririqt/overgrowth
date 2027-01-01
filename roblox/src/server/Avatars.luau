@@ -1,6 +1,12 @@
 -- What a farmer wears over their own avatar: a straw hat, a pack of plants, and the plant in their hand.
--- Built from simple parts for now; the real models come later and take their place here.
+-- The hat and the plants are models from the web version. Until they have loaded, or when they cannot, they are simple parts.
+local Shared = game:GetService("ReplicatedStorage").Shared
+local Meshes = require(Shared.Meshes)
+local Models = require(Shared.Models)
+
 local Avatars = {}
+
+local models: { [string]: { MeshPart } } = {}
 
 type Piece = { shape: Enum.PartType, size: Vector3, at: CFrame, color: string, material: Enum.Material? }
 
@@ -43,13 +49,32 @@ local PLANTS: { [string]: { Piece } } = {
 }
 
 -- puts pieces on a part of the body; they weigh nothing and nothing bumps into them
-local function wear(character: Model, name: string, body: BasePart, at: CFrame, pieces: { Piece })
+local function attach(model: Model, p: BasePart, body: BasePart, at: CFrame)
+	p.CFrame = body.CFrame * at
+	local weld = Instance.new("Weld")
+	weld.Part0 = body
+	weld.Part1 = p
+	weld.C0 = at
+	weld.Parent = p
+	p.Parent = model
+end
+local function wear(character: Model, name: string, body: BasePart, at: CFrame, pieces: { Piece }, look: string?)
 	local old = character:FindFirstChild(name)
 	if old then
 		old:Destroy()
 	end
 	local model = Instance.new("Model")
 	model.Name = name
+	local real = look and models[look]
+	if look and real then
+		for i, piece in Models.ALL[look] do
+			local p = real[i]:Clone()
+			p.Size = Meshes.size(piece)
+			attach(model, p, body, at * Meshes.at(piece))
+		end
+		model.Parent = character
+		return
+	end
 	for _, piece in pieces do
 		local p = Instance.new("Part")
 		p.Shape = piece.shape
@@ -60,13 +85,7 @@ local function wear(character: Model, name: string, body: BasePart, at: CFrame, 
 		p.CanCollide = false
 		p.CanTouch = false
 		p.CanQuery = false
-		p.CFrame = body.CFrame * at * piece.at
-		local weld = Instance.new("Weld")
-		weld.Part0 = body
-		weld.Part1 = p
-		weld.C0 = at * piece.at
-		weld.Parent = p
-		p.Parent = model
+		attach(model, p, body, at * piece.at)
 	end
 	model.Parent = character
 end
@@ -86,10 +105,15 @@ local function spot(character: Model, point: string, parts: { string }, other: C
 	return nil, other
 end
 
+-- gets the models. Whoever was dressed before this has to be dressed again
+function Avatars.load()
+	models = Meshes.load()
+end
+
 function Avatars.dress(character: Model)
 	local head, top = spot(character, "HatAttachment", { "Head" }, CFrame.new(0, 0.6, 0))
 	if head then
-		wear(character, "StrawHat", head, top * CFrame.new(0, -0.05, 0), HAT)
+		wear(character, "StrawHat", head, top * CFrame.new(0, -0.05, 0), HAT, "hat")
 	end
 	local back, at = spot(character, "BodyBackAttachment", { "UpperTorso", "Torso" }, CFrame.new(0, 0, 0.5))
 	if back then
@@ -101,7 +125,7 @@ function Avatars.hold(character: Model, plant: string)
 	local hand, grip = spot(character, "RightGripAttachment", { "RightHand", "Right Arm" }, CFrame.new(0, -1, 0))
 	if hand then
 		-- the arm is held out in front, and then forward is where the fingers point
-		wear(character, "HeldPlant", hand, grip * CFrame.Angles(-math.pi / 2, 0, 0), PLANTS[plant] or {})
+		wear(character, "HeldPlant", hand, grip * CFrame.Angles(-math.pi / 2, 0, 0), PLANTS[plant] or {}, plant)
 	end
 end
 

@@ -142,13 +142,26 @@ Numbers.BOOSTS = {
 	},
 } :: { [string]: Boost }
 
--- how much bigger everything gets with 1, 2, 3 and 4 farmers
+-- how much bigger everything gets with 1, 2, 3 and 4 farmers.
+-- To make teams easier or harder, change this and run node roblox/test/balance.js
 Numbers.TEAM = {
 	{ foes = 1, hp = 1, mold = 1 },
-	{ foes = 1.5, hp = 1.1, mold = 1.2 },
-	{ foes = 2, hp = 1.2, mold = 1.4 },
-	{ foes = 2.5, hp = 1.3, mold = 1.6 },
+	{ foes = 2.5, hp = 1.25, mold = 1.2 },
+	{ foes = 3.75, hp = 1.5, mold = 1.4 },
+	{ foes = 5, hp = 1.5, mold = 1.6 },
 } :: { Team }
+
+-- the asset numbers of the imported models on Roblox. 0 means: not imported yet, so simple shapes are used
+Numbers.MESHES = {
+	AphidBody = 0,
+	AphidLegsA = 0,
+	AphidLegsB = 0,
+	PuffBody = 0,
+	PuffFoot = 0,
+	StrawHat = 0,
+	PeaPopper = 0,
+	CornGatling = 0,
+} :: { [string]: number }
 
 function Numbers.team(players: number): Team
 	return Numbers.TEAM[math.clamp(players, 1, #Numbers.TEAM)]

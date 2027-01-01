@@ -52,6 +52,31 @@ The **Almanac** on the title screen changes a normal run: Monsoon, Drought, Boun
 
 When a run ends you see the farm change wave by wave, and **Copy Result Card** copies a short summary to paste anywhere.
 
+## Farm Defense, the Roblox version
+
+A co-op version for Roblox is being built in the `roblox` folder. **It is not released yet.** One to four farmers defend one farm together, each as their own avatar. This first version has waves 1 to 3, two plants, aphids and puffballs.
+
+**To play it in Roblox Studio:** run `node roblox/build.js`, open `roblox/Overgrowth.rbxlx` in Studio, press Play, then click Start. For two players on one computer, choose Server & Clients with 2 players next to the Play button. That opens three more Studio windows, so it needs a strong computer.
+
+| Control | What it does |
+|---|---|
+| WASD | Walk |
+| Mouse | Aim |
+| Left click | Shoot |
+| 1, 2 or mouse wheel | Switch plant |
+| Space | Dodge |
+| 1 to 3, or click | Pick a card |
+
+- **Falling:** at 0 health you fall down. A teammate who stands next to you for 3 seconds gets you up with 40% health. After 25 seconds without help you walk around as a ghost, and you are back with half your health when the wave is cleared. Alone, falling ends the run.
+- **Teams:** every farmer brings more pests: 2.5 times as many for two, 5 times as many for four.
+- **Cards:** after waves 1 and 2 everyone picks at the same time, within 25 seconds.
+
+**To change it:**
+
+- The numbers are in `roblox/src/shared/Numbers.luau`. The ones it shares with `index.html` have to match, and a check makes sure of that.
+- `node roblox/test/all.js` runs all checks, and `node roblox/test/balance.js` lets automatic players play 800 runs and shows how hard each team size is. Both need the [Luau](https://github.com/luau-lang/luau/releases) program; put its path in `LUAU`.
+- The models come from the web version. `node roblox/export.js` makes `roblox/models/models.glb` from them. After importing that file in Studio, the asset numbers go into `Numbers.MESHES`. Where a number is 0, or a model does not load, the game uses simple shapes.
+
 ## Changing the game
 
 The rules, menus, sound and 2D art are in `index.html`. The 3D models, farm, viewpoint and effects are in `view3d.js`, which draws the same live game. All art and sound is made in code. The numbers that set the difficulty are together near the top of the script, under "tuning".

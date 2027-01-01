@@ -1,12 +1,13 @@
--- Automatic players play whole runs: luau roblox/test/bot.luau -a <players> <runs>
+-- Automatic players play whole runs: luau -O2 --codegen roblox/test/bot.luau -a <players> <runs> <number of the first run>
+-- node roblox/test/balance.js does that for all team sizes at once and compares them.
 -- They aim at the nearest enemy, back away from it, help each other up and pick cards at random.
 local Guard = require("../src/shared/Guard")
 local N = require("../src/shared/Numbers")
 local Run = require("../src/shared/Run")
 local Wire = require("../src/shared/Wire")
 
-local players, runs = ...
-players, runs = tonumber(players) or 1, tonumber(runs) or 20
+local players, runs, first = ...
+players, runs, first = tonumber(players) or 1, tonumber(runs) or 20, tonumber(first) or 1
 local DT = 1 / 30
 
 local function rand(seed: number): () -> number
@@ -19,7 +20,7 @@ end
 
 local wins, falls, helped, health, seconds, biggest, held, longest = 0, 0, 0, 0, 0, 0, 0, 0
 local lostIn = { 0, 0, 0 }
-for game = 1, runs do
+for game = first, first + runs - 1 do
 	local rng = rand(game * 31 + players)
 	local run, gd, now = Run.new(rng), Guard.new(), 0
 	for id = 1, players do
@@ -71,6 +72,11 @@ for game = 1, runs do
 					mx, my = o.x - f.x, o.y - f.y
 				end
 			end
+			-- shots start in front of a farmer, so an enemy right on top of them cannot be hit. People step aside
+			if d < 8 then
+				local a = now * 2 + f.id * 1.6
+				mx, my = math.cos(a) * 50, math.sin(a) * 50
+			end
 			Guard.wish(gd, run, f.id, "fire", foe ~= nil and d < 520, now)
 			Guard.wish(gd, run, f.id, "plant", if f.own.corn and f.water > 10 then "corn" else "pea", now)
 			local l = math.sqrt(mx * mx + my * my)
@@ -104,10 +110,10 @@ for game = 1, runs do
 		lostIn[run.wave] += 1
 	end
 end
+-- plain sums, so that several of these can be added up
 print(
 	string.format(
-		"%d players: %d of %d won, lost in wave 1/2/3: %s, health left %.0f%%, falls %.1f and helped up %.1f a run, %.0f s a run, largest message %d bytes, put back %d times, longest step %.1f ms",
-		players, wins, runs, table.concat(lostIn, "/"), if wins > 0 then health / wins * 100 else 0,
-		falls / runs, helped / runs, seconds / runs, biggest, held, longest * 1000
+		"players=%d runs=%d wins=%d lost1=%d lost2=%d lost3=%d health=%.4f falls=%d helped=%d seconds=%.0f biggest=%d held=%d longest=%.1f",
+		players, runs, wins, lostIn[1], lostIn[2], lostIn[3], health, falls, helped, seconds, biggest, held, longest * 1000
 	)
 )

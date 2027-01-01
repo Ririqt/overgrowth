@@ -4,6 +4,8 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
+local Meshes = require(Shared.Meshes)
+local Models = require(Shared.Models)
 local Numbers = require(Shared.Numbers)
 local Place = require(Shared.Place)
 
@@ -38,9 +40,9 @@ local function part(shape: Enum.PartType, size: Vector3, color: string, material
 	return p
 end
 
--- ---- enemies: simple shapes for now, looking along -Z. The real models take their place later
+-- ---- enemies, looking along -Z. These simple shapes are only seen until the models have loaded, or when they cannot
 
-type Piece = { any } -- shape, size, place, color, material
+type Piece = { any } -- shape, size, place, color, material, and for models how the piece swings while walking
 local function eyes(y: number, z: number, gap: number, size: number): { Piece }
 	local list: { Piece } = {}
 	for _, s in { -1, 1 } do
@@ -76,9 +78,14 @@ local FOES: { [string]: { Piece } } = {
 	}, eyes(2.75, -1.5, 0.62, 0.9)),
 }
 
+-- the models that have loaded, and their pieces
+local loaded: { [string]: { MeshPart } } = {}
+local shapes: { [string]: { Piece } } = {}
+
 type Foe = {
 	k: string,
-	parts: { Part },
+	model: boolean,
+	parts: { BasePart },
 	pieces: { Piece },
 	colors: { Color3 },
 	size: number,
@@ -96,9 +103,15 @@ local foes: { [number]: Foe } = {}
 local spare: { [string]: { Foe } } = { aphid = {}, puff = {} }
 
 local function newFoe(k: string): Foe
-	local pieces, parts, colors = FOES[k], {}, {}
+	local model = loaded[k]
+	local pieces, parts, colors = if model then shapes[k] else FOES[k], {}, {}
 	for i, piece in pieces do
-		parts[i] = part(piece[1], piece[2], piece[4], piece[5])
+		if model then
+			parts[i] = model[i]:Clone()
+			parts[i].Parent = folder
+		else
+			parts[i] = part(piece[1], piece[2], piece[4], piece[5])
+		end
 		colors[i] = parts[i].Color
 	end
 	local bar = Instance.new("BillboardGui")
@@ -118,7 +131,7 @@ local function newFoe(k: string): Foe
 	fill.Parent = back
 	bar.Parent = folder
 	return {
-		k = k, parts = parts, pieces = pieces, colors = colors, size = 1, bar = bar, fill = fill,
+		k = k, model = model ~= nil, parts = parts, pieces = pieces, colors = colors, size = 1, bar = bar, fill = fill,
 		since = 0, flash = 0, lit = false, turn = 0, seen = 0, x = 0, y = 0,
 	}
 end
@@ -171,14 +184,19 @@ local function drawFoes(views: { any }, farmers: { any }, now: number, dt: numbe
 		if lit ~= f.lit then
 			f.lit = lit
 			for i, p in f.parts do
-				p.Color = if lit then WHITE else f.colors[i]
+				if f.model then -- its colors are in the mesh, so it lights up instead
+					p.Material = if lit then NEON else SMOOTH
+				else
+					p.Color = if lit then WHITE else f.colors[i]
+				end
 			end
 		end
 		local hop = if v.born then -3.4 * (1 - math.min(1, (now - f.since) / BORN)) elseif v.k == "aphid" then math.abs(math.sin(now * 13 + v.id)) * 0.35 else 0.15 + math.sin(now * 3 + v.id) * 0.15
 		local base = CFrame.new(v.x, hop, v.y) * CFrame.Angles(0, f.turn, 0)
 		for i, piece in f.pieces do
 			local at: CFrame = piece[3]
-			move(f.parts[i], base * CFrame.new(at.Position * size) * at.Rotation)
+			local stand = if piece[6] then base * CFrame.Angles(0, math.sin(now * 13 + v.id) * 0.3 * piece[6], 0) else base
+			move(f.parts[i], stand * CFrame.new(at.Position * size) * at.Rotation)
 		end
 		f.bar.Enabled = v.hp < 0.995 and not v.born
 		if f.bar.Enabled then
@@ -462,8 +480,39 @@ function View.draw(seen: any, shots: { any }, now: number, dt: number)
 	end
 end
 
+-- from now on enemies are models. The simple ones are taken apart, and the next frame makes them anew
+local function dress(all: { [string]: { MeshPart } })
+	for k in FOES do
+		if all[k] then
+			loaded[k], shapes[k] = all[k], {}
+			for i, piece in Models.ALL[k] do
+				shapes[k][i] = { nil, Meshes.size(piece), Meshes.at(piece), nil, nil, piece.swing }
+				loaded[k][i].Anchored = true
+				loaded[k][i].CFrame = AWAY
+			end
+			local old = spare[k]
+			spare[k] = {}
+			for id, f in foes do
+				if f.k == k then
+					table.insert(old, f)
+					foes[id] = nil
+				end
+			end
+			for _, f in old do
+				for _, p in f.parts do
+					p:Destroy()
+				end
+				f.bar:Destroy()
+			end
+		end
+	end
+end
+
 function View.start()
 	folder.Parent = workspace
+	task.spawn(function()
+		dress(Meshes.load())
+	end)
 end
 
 return View
