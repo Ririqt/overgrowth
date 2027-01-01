@@ -19,13 +19,21 @@ return function(check)
 		check(name .. " is used once", used[name] == 1, used[name])
 	end
 	check("nothing is left over", numbers == total, `{numbers} numbers, {total} pieces`)
+	local twice = {}
+	for name, id in N.MESHES do
+		check(name .. " is imported, and no other mesh has its number", id > 0 and twice[id] == nil, id)
+		twice[id] = name
+	end
 
 	local ids = { AphidBody = 11, AphidLegsA = 12, AphidLegsB = 13, PuffBody = 21, PuffFoot = 22, StrawHat = 31, PeaPopper = 41, CornGatling = 51 }
-	local asked = {}
-	local got = Models.load(ids, function(id)
+	local asked, shades = {}, {}
+	local got = Models.load(ids, function(id, piece)
 		table.insert(asked, id)
+		shades[id] = piece.shade or 1
 		return "part " .. id
 	end)
+	check("whoever makes a mesh knows which piece it is", shades[11] == Models.ALL.aphid[1].shade and shades[21] == 1, shades[11])
+	check("an aphid has one shade all over", shades[11] < 1 and shades[11] == shades[12] and shades[11] == shades[13])
 	check("every mesh is asked for once", #asked == 8, #asked)
 	check("the pieces come in order", got.aphid and got.aphid[1] == "part 11" and got.aphid[3] == "part 13")
 	check("a plant is one piece", got.pea and #got.pea == 1 and got.pea[1] == "part 41")

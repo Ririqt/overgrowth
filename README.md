@@ -75,7 +75,7 @@ A co-op version for Roblox is being built in the `roblox` folder. **It is not re
 
 - The numbers are in `roblox/src/shared/Numbers.luau`. The ones it shares with `index.html` have to match, and a check makes sure of that.
 - `node roblox/test/all.js` runs all checks, and `node roblox/test/balance.js` lets automatic players play 800 runs and shows how hard each team size is. Both need the [Luau](https://github.com/luau-lang/luau/releases) program; put its path in `LUAU`.
-- The models come from the web version. `node roblox/export.js` makes `roblox/models/models.glb` from them. After importing that file in Studio, the asset numbers go into `Numbers.MESHES`. Where a number is 0, or a model does not load, the game uses simple shapes.
+- The models come from the web version. `node roblox/export.js`, then opening http://localhost:4190, makes `roblox/models/models.glb` from them. It needs the `realistic-cute` branch, where the look comes from. After importing that file in Studio, the asset numbers go into `Numbers.MESHES`. Where a number is 0, or a model does not load, the game uses simple shapes.
 
 ## Changing the game
 

@@ -16,7 +16,7 @@
 - Rules use the web version's units. 10 units are 1 stud, and only `Wire`, server and client code convert. Farm: 2000 x 1400 units, 200 x 140 studs.
 - Rule modules never touch Roblox objects and take randomness as `rng: () -> number`, 0 up to 1.
 - Names players see: Pea Popper, Corn Gatling, Nut Wall, Cherry Burster. Never Pea Shooter, Wall-nut or Cherry Bomb. Working title: Overgrowth: Farm Defense.
-- Team sizes 1/2/3/4: enemies x1, 1.5, 2, 2.5; health x1, 1.1, 1.2, 1.3; mold limit x1, 1.2, 1.4, 1.6. Round halves up. At most 46 enemies out at once.
+- Team sizes 1/2/3/4: enemies x1, 2.5, 3.75, 5; health x1, 1.25, 1.5, 1.5 (changed in Task 10 after measuring); mold limit x1, 1.2, 1.4, 1.6. Round halves up. At most 46 enemies out at once.
 - No friendly fire. No pause or slow motion in this version.
 - The server never trusts a device. Nothing paid. No models or scripts from the Creator Store.
 - Plain-language comments, as in the rest of the project.
@@ -169,8 +169,8 @@ Needs Studio installed, signed in and connected to Claude Code (Assistant Settin
 
 **Files:** Create `roblox/export.html` (loads `view3d.js` and saves `.glb` files), `roblox/models/*.glb`, `roblox/test/bot.luau`; modify `View.luau`, `Avatars.luau`, `README.md`
 
-- [ ] **Step 1:** Export the aphid, thinned to about 4,000 triangles, with its colors stored in the points. The owner, signed in, imports it with File, Import. Look at it beside the web version with a Roblox material on.
-- [ ] **Step 2:** If color and material show together, export the puffball, straw hat, Pea Popper and Corn Gatling the same way. If not, bake the colors of each into a 512 x 512 picture, then export. Write which one it was into the spec.
-- [ ] **Step 3:** Replace the simple parts with the models, by asset number in `Numbers.luau`. Simple parts stay as the fallback when a model does not load.
-- [ ] **Step 4:** `bot.luau` plays 200 runs for each team size with the rules only, aiming at the nearest enemy and helping up. Report how often each size clears wave 3 and the health left. If sizes differ by more than 15 points, change only `TEAM` and say so.
-- [ ] **Step 5:** Frame times in Play with 46 enemies on the laptop. Add a Roblox section to `README.md`. Commit "Roblox: models and balance".
+- [x] **Step 1:** Export the aphid, thinned to about 4,000 triangles, with its colors stored in the points. The owner, signed in, imports it with File, Import. Look at it beside the web version with a Roblox material on.
+- [x] **Step 2:** If color and material show together, export the puffball, straw hat, Pea Popper and Corn Gatling the same way. If not, bake the colors of each into a 512 x 512 picture, then export. Write which one it was into the spec.
+- [x] **Step 3:** Replace the simple parts with the models, by asset number in `Numbers.luau`. Simple parts stay as the fallback when a model does not load.
+- [x] **Step 4:** `bot.luau` plays 200 runs for each team size with the rules only, aiming at the nearest enemy and helping up. Report how often each size clears wave 3 and the health left. If sizes differ by more than 15 points, change only `TEAM` and say so.
+- [x] **Step 5:** Frame times in Play with 46 enemies on the laptop. Add a Roblox section to `README.md`. Commit "Roblox: models and balance".

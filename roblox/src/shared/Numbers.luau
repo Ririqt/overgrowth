@@ -151,16 +151,16 @@ Numbers.TEAM = {
 	{ foes = 5, hp = 1.5, mold = 1.6 },
 } :: { Team }
 
--- the asset numbers of the imported models on Roblox. 0 means: not imported yet, so simple shapes are used
+-- the asset numbers of the imported models on Roblox. 0 means: not imported, so simple shapes are used
 Numbers.MESHES = {
-	AphidBody = 0,
-	AphidLegsA = 0,
-	AphidLegsB = 0,
-	PuffBody = 0,
-	PuffFoot = 0,
-	StrawHat = 0,
-	PeaPopper = 0,
-	CornGatling = 0,
+	AphidBody = 128449641173352,
+	AphidLegsA = 136264191026614,
+	AphidLegsB = 92467969165690,
+	PuffBody = 109135062312384,
+	PuffFoot = 97426067587437,
+	StrawHat = 108154621594548,
+	PeaPopper = 83719938003785,
+	CornGatling = 107696879826304,
 } :: { [string]: number }
 
 function Numbers.team(players: number): Team

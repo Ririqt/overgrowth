@@ -89,7 +89,10 @@ Pea Shooter, Wall-nut and Cherry Bomb are close to names in Plants vs. Zombies, 
 
 Measured on the web models (triangles, all parts together): aphid 6,264; mini 5,234; puffball 6,854; boar 9,230; toadstool 14,708; crow 11,812; mole 14,648; twincap 8,548; King Rot 74,570 with one part of 43,836. Roblox allows 20,000 per mesh, so only the king has to be split or thinned to be accepted. For phones, all are thinned: about 4,000 per normal enemy, 3,000 per plant, 20,000 for the king.
 
-Color is stored in the points of each model, which the glTF format and Roblox's importer both support. **To prove first:** that color and a Roblox material show together on an imported model. If not, colors are baked into a picture for each model.
+Color is stored in the points of each model, which the glTF format and Roblox's importer both support. **Proven on 2027-01-01:** the importer keeps the colors, so no pictures are baked. Color and a Roblox material show together; that was seen on the same models built inside Studio, before the import. What the import does that is not written down:
+
+- It uses the color numbers exactly as they are in the file. The glTF format asks for light values, which makes them deeper than on a screen. Under the farm's sun that looks right for the puffball and the plants. The aphid and the hat are exported with screen colors, and the game makes them a little darker (`shade` in `Models.luau`).
+- It turns every model halfway round. The game turns them back (`TURN` in `Meshes.luau`), so the exporter must keep facing them along -Z.
 
 ## Controls
 
@@ -129,6 +132,7 @@ Each step ends with something to play.
 - Studio's local test with 2 players on the laptop, 4 on the PC.
 - Automatic players measure how hard each team size is, before people do.
 - Target: 60 frames a second on the PC, 30 on a mid-range phone.
+- Measured on the laptop, in Play in Studio with 46 enemies: about 30 frames a second with the models, and no faster with simple shapes. The PC and a phone have not been measured.
 - Roblox's two help pages disagree on how far moving between servers can be tested in Studio, so Play alone is also checked in the real game before it is public.
 
 ## What only the owner can do

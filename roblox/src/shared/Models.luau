@@ -8,28 +8,29 @@ export type Piece = {
 	size: { number },
 	at: { number }, -- the middle of the mesh, seen from the middle of the model
 	swing: number?, -- legs swing while walking: 1 and -1 go opposite ways
+	shade: number?, -- below 1 is darker, because the farm's sun makes some colors pale
 }
 
 local Models = {}
 
 Models.ALL = {
 	aphid = {
-		{ mesh = "AphidBody", size = { 2.4, 3.088, 4.12 }, at = { 0, 1.904, -0.1 } },
-		{ mesh = "AphidLegsA", size = { 4.133, 1.592, 1.789 }, at = { 0, 0.768, 0.015 }, swing = 1 },
-		{ mesh = "AphidLegsB", size = { 4.133, 1.592, 1.789 }, at = { 0, 0.768, 0.015 }, swing = -1 },
+		{ mesh = "AphidBody", size = { 2.4, 3.088, 4.12 }, at = { 0, 1.904, -0.1 }, shade = 0.84 },
+		{ mesh = "AphidLegsA", size = { 4.133, 1.592, 1.789 }, at = { 0, 0.768, 0.015 }, swing = 1, shade = 0.84 },
+		{ mesh = "AphidLegsB", size = { 4.133, 1.592, 1.789 }, at = { 0, 0.768, 0.015 }, swing = -1, shade = 0.84 },
 	},
 	puff = {
 		{ mesh = "PuffBody", size = { 3.734, 3.55, 3.698 }, at = { 0.016, 2.255, 0.03 } },
 		{ mesh = "PuffFoot", size = { 2.089, 0.96, 2.014 }, at = { 0, 0.4, -0.091 } },
 	},
-	hat = { { mesh = "StrawHat", size = { 2.903, 0.768, 3.046 }, at = { 0.014, 0.176, 0 } } },
+	hat = { { mesh = "StrawHat", size = { 2.903, 0.768, 3.046 }, at = { 0.014, 0.176, 0 }, shade = 0.84 } },
 	-- plants: the middle is where the hand holds them
 	pea = { { mesh = "PeaPopper", size = { 2.62, 2.279, 3.286 }, at = { 0, 0.69, 0.035 } } },
 	corn = { { mesh = "CornGatling", size = { 1.794, 2.133, 3.356 }, at = { 0, 0.618, 0 } } },
 } :: { [string]: { Piece } }
 
 -- makes each mesh once, by its asset number. A model that is not imported or does not load completely is left out
-function Models.load<T>(numbers: { [string]: number }, make: (id: number) -> T): { [string]: { T } }
+function Models.load<T>(numbers: { [string]: number }, make: (id: number, piece: Piece) -> T): { [string]: { T } }
 	local made: { [string]: { T } } = {}
 	for name, pieces in Models.ALL do
 		local all = true
@@ -41,7 +42,7 @@ function Models.load<T>(numbers: { [string]: number }, make: (id: number) -> T):
 		local parts: { T } = {}
 		for _, p in pieces do
 			if all then
-				local ok, part = pcall(make, numbers[p.mesh])
+				local ok, part = pcall(make, numbers[p.mesh], p)
 				if ok then
 					table.insert(parts, part)
 				else

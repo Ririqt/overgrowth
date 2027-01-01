@@ -41,20 +41,21 @@ const strawHat=build(b=>{b.add(hat.HAT,(x,y,z)=>{const r=Math.hypot(x,z),a=Math.
 // a plant sits on its handle, and the handle is where the hand holds it
 const gun=(id,from)=>join([build(from.HEADS[id],from),[.2,.07,0],.74],[build(web.handle)]);
 
-// what each mesh is called, its shape, how many studs one meter of it is, and the point that becomes its middle
-const MESHES=[['AphidBody',join(...all(body)),4],['AphidLegsA',join(...all(legsA)),4],['AphidLegsB',join(...all(legsB)),4],['PuffBody',join(...all(ball)),4,[0,.55,0]],['PuffFoot',join(...all(foot)),4],
-  ['StrawHat',strawHat,5.2],['PeaPopper',gun('pea',web),2.7,[.03,-.17,0]],['CornGatling',gun('corn',grains),2.7,[.03,-.17,0]]];
+// what each mesh is called, its shape, how many studs one meter of it is, the point that becomes its middle, and if its colors are screen colors.
+// Roblox uses the numbers of the colors exactly as they are in the file (found by importing both kinds). The file format asks for light,
+// which makes them deeper. Under the farm's sun that is right for the puffball and the plants, and too deep for the aphid and the hat.
+const MESHES=[['AphidBody',join(...all(body)),4,0,1],['AphidLegsA',join(...all(legsA)),4,0,1],['AphidLegsB',join(...all(legsB)),4,0,1],['PuffBody',join(...all(ball)),4,[0,.55,0]],['PuffFoot',join(...all(foot)),4],
+  ['StrawHat',strawHat,5.2,0,1],['PeaPopper',gun('pea',web),2.7,[.03,-.17,0]],['CornGatling',gun('corn',grains),2.7,[.03,-.17,0]]];
 
 // Roblox looks along -Z and the web models along +X. Roblox puts the middle of a mesh in its center, so the way from there to the model's own middle is written down.
 const sizes={},scene=new THREE.Scene(),round=v=>v.toArray().map(x=>+x.toFixed(3));
 const plain=a=>{const q=a.clone(),c=new THREE.Color();for(let i=0;i<q.count;i++){c.fromBufferAttribute(q,i).convertLinearToSRGB();q.setXYZ(i,c.r,c.g,c.b)}return q};
-const rows=MESHES.map(([name,g,studs,mid=[0,0,0]])=>{
+const rows=MESHES.map(([name,g,studs,mid,screen])=>{
+  mid||=[0,0,0];
   g.translate(-mid[0],-mid[1],-mid[2]);g.scale(studs,studs,studs);g.rotateY(Math.PI/2);g.computeBoundingBox();
   const size=new THREE.Vector3(),at=new THREE.Vector3();g.boundingBox.getSize(size);g.boundingBox.getCenter(at);g.translate(-at.x,-at.y,-at.z);
-  sizes[name]={size:round(size),at:round(at),triangles:g.index.count/3};return{name,g,at}});
-// It is not written down anywhere whether Roblox reads the colors as light or as screen colors, so every model is in the file both ways:
-// AphidBody holds light, as the file format asks for, and AphidBody_screen holds screen colors. The right set is picked after the import.
-rows.forEach(({name,g},i)=>{for(const k of[0,1]){const h=g.clone();if(k)h.setAttribute('color',plain(g.attributes.color));const m=new THREE.Mesh(h,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.8}));m.name=name+(k?'_screen':'');m.position.set((i%4)*7,k*7,(i>>2)*7);scene.add(m)}});
+  sizes[name]={size:round(size),at:round(at),triangles:g.index.count/3};return{name,g,at,screen}});
+rows.forEach(({name,g,screen},i)=>{const h=g.clone();if(screen)h.setAttribute('color',plain(g.attributes.color));const m=new THREE.Mesh(h,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.8}));m.name=name;m.position.set((i%4)*7,0,(i>>2)*7);scene.add(m)});
 
 const file=await new GLTFExporter().parseAsync(scene,{binary:true});
 await fetch('/models.glb',{method:'POST',body:file});await fetch('/sizes.json',{method:'POST',body:JSON.stringify(sizes,null,1)});
